@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Healthline — Website-Based Browser App PRD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0c10;
+    --page: #f4f1eb;
+    --page2: #edeae2;
+    --rule: #d4cfc4;
+    --code-bg: #0f1117;
+    --code-border: #1e2535;
+    --accent: #c8411a;
+    --accent2: #1a6ec8;
+    --green: #1a8a4a;
+    --amber: #b87a10;
+    --muted: #6b6456;
+    --head: 'Instrument Serif', serif;
+    --mono: 'JetBrains Mono', monospace;
+    --body: 'Outfit', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.7;
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 27px,
+        rgba(0,0,0,0.03) 27px,
+        rgba(0,0,0,0.03) 28px
+      );
+  }
+
+  .shell {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 60px 40px 100px;
+  }
+
+  .cover {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 36px;
+    margin-bottom: 48px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 24px;
+  }
+
+  .cover-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .cover-title {
+    font-family: var(--head);
+    font-size: clamp(42px, 7vw, 72px);
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--ink);
+  }
+
+  .cover-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .cover-sub {
+    font-size: 15px;
+    color: var(--muted);
+    margin-top: 10px;
+    font-weight: 300;
+  }
+
+  .cover-meta {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 2;
+    flex-shrink: 0;
+  }
+
+  .cover-meta strong { color: var(--ink); display: block; font-size: 13px; margin-bottom: 4px; }
+
+  .section {
+    margin-bottom: 48px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .section-number {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(200,65,26,0.1);
+    border: 1px solid rgba(200,65,26,0.25);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  .section-title {
+    font-family: var(--head);
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .section-divider {
+    height: 1px;
+    background: var(--rule);
+    margin-bottom: 20px;
+  }
+
+  .how-box, .note, .warning, .card, table, .footer {
+    background: var(--page2);
+    border: 1.5px solid var(--rule);
+    border-radius: 6px;
+  }
+
+  .how-box {
+    padding: 20px 24px;
+    margin-bottom: 40px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+    border-left: 4px solid var(--accent2);
+  }
+
+  .how-num {
+    font-family: var(--head);
+    font-size: 52px;
+    line-height: 1;
+    color: var(--accent2);
+    opacity: 0.25;
+    font-style: italic;
+  }
+
+  .how-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent2);
+    margin-bottom: 8px;
+  }
+
+  .how-steps { display: flex; flex-direction: column; gap: 6px; }
+
+  .how-step {
+    display: flex;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+
+  .how-step-n {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent2);
+    min-width: 18px;
+    margin-top: 2px;
+  }
+
+  p { margin: 12px 0; color: var(--ink); }
+
+  .lead {
+    font-size: 1.06rem;
+    max-width: 980px;
+  }
+
+  .feature-grid, .grid-2, .mini-grid {
+    display: grid;
+    gap: 18px;
+  }
+
+  .feature-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-bottom: 32px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px; }
+  .mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; }
+
+  .card {
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s;
+    background: var(--page2);
+    border-width: 1.5px;
+  }
+
+  .card:hover { border-color: var(--ink); transform: translateY(-2px); }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  .card.mod2::before { background: var(--accent2); }
+  .card.mod3::before { background: var(--green); }
+
+  .mini {
+    background: var(--page2);
+    border: 1.5px solid var(--rule);
+    border-radius: 6px;
+    padding: 18px;
+  }
+
+  .card h4 {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    color: var(--accent);
+  }
+
+  .card.mod2 h4 { color: var(--accent2); }
+  .card.mod3 h4 { color: var(--green); }
+
+  .mini .num {
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.06);
+    color: var(--accent2);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .card p, .card li, .mini p, td, th { color: var(--ink); }
+
+  .highlight {
+    background: rgba(255, 241, 214, 0.75);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .note {
+    padding: 18px;
+    margin-top: 16px;
+  }
+
+  .link-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 10px 0 0;
+  }
+
+  .link-list li {
+    margin-bottom: 10px;
+  }
+
+  a {
+    color: var(--accent2);
+    text-underline-offset: 2px;
+    word-break: break-word;
+  }
+
+  a:hover {
+    color: var(--ink);
+  }
+
+  .warning {
+    padding: 18px;
+    margin-top: 16px;
+  }
+
+  ul {
+    padding-left: 22px;
+    margin: 14px 0;
+  }
+
+  li { margin-bottom: 8px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 8px;
+    overflow: hidden;
+  }
+
+  th, td {
+    padding: 8px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--ink);
+    color: var(--page);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  .tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+
+  .tag-blue { background: rgba(26,110,200,0.10); color: var(--accent2); }
+  .tag-green { background: rgba(26,138,74,0.10); color: var(--green); }
+  .tag-amber { background: rgba(184,122,16,0.10); color: var(--amber); }
+  .tag-red { background: #ffe8e6; color: #a4281c; }
+
+  .top-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: -18px 0 24px;
+  }
+
+  .pdf-btn {
+    border: 1.5px solid var(--ink);
+    background: linear-gradient(135deg, #ffffff 0%, #f2ede3 100%);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+  }
+
+  .pdf-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+
+  .pipeline-diagram {
+    margin-top: 14px;
+    background: linear-gradient(160deg, #faf8f2 0%, #f0ece2 100%);
+    border: 1.5px solid var(--rule);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .wf-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+
+  .pipeline-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 8px;
+    background: #fffefb;
+  }
+
+  .pipeline-svg {
+    min-width: 980px;
+    width: 100%;
+    height: auto;
+    display: block;
+    font-family: var(--body);
+  }
+
+  .pipeline-legend {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pipeline-legend .tag {
+    margin: 0;
+  }
+
+  .footer {
+    margin-top: 64px;
+    border-top: 2px solid var(--ink);
+    padding-top: 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.92rem;
+    background: transparent;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 0;
+  }
+
+  .footer strong { color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .shell { padding: 32px 20px 80px; }
+    .cover { grid-template-columns: 1fr; }
+    .cover-meta { text-align: left; }
+    .how-box { grid-template-columns: 1fr; }
+    .how-num { display: none; }
+    .feature-grid, .grid-2, .mini-grid { grid-template-columns: 1fr; }
+    .top-actions { justify-content: flex-start; margin-top: 0; }
+    .pipeline-svg { min-width: 860px; }
+    .footer { text-align: left; }
+  }
+
+  @media print {
+    body {
+      background: #ffffff !important;
+      background-image: none !important;
+    }
+
+    .top-actions {
+      display: none !important;
+    }
+
+    .shell {
+      max-width: 100%;
+      padding: 20px;
+    }
+
+    .section,
+    .card,
+    .note,
+    .warning,
+    .pipeline-diagram,
+    table {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="cover">
+    <div>
+      <div class="cover-eyebrow">GDGoC IST · Innovators Challenge 2026 · Browser App PRD</div>
+      <div class="cover-title">Health<em>line</em></div>
+      <div class="cover-sub">Website-based browser app for human and pet care, with prescription reminders and appointments synced through Gmail + Google Calendar in a browser-first workflow. All core experiences stay inside the app, with no external redirections except optional YouTube learning links for medium-severity education.</div>
+    </div>
+    <div class="cover-meta">
+      <strong>v 1.2</strong>
+      April 2026<br>
+      Browser App<br>
+      Responsive Web<br>
+      Offline First Aid<br>
+      Gmail + Calendar Sync
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <button id="downloadPdfBtn" class="pdf-btn" type="button" aria-label="Download full document as PDF">Download Full PRD PDF</button>
+  </div>
+
+  <div class="how-box">
+    <div class="how-num">?</div>
+    <div>
+      <div class="how-title">Scope note</div>
+      <div class="how-steps">
+        <div class="how-step"><span class="how-step-n">01</span><span>This product is a website and browser app first, not a native mobile app.</span></div>
+        <div class="how-step"><span class="how-step-n">02</span><span>Prescription reminders are created from prescribed timings and synced through Gmail + Google Calendar integration after secure web sign-in.</span></div>
+        <div class="how-step"><span class="how-step-n">03</span><span>The offline first-aid module must remain available even when the browser loses internet access.</span></div>
+        <div class="how-step"><span class="how-step-n">04</span><span>All core workflows must run fully in-app with no external redirections, except explicit YouTube education links shown for medium-severity guidance.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">overview</span>
+      <span class="section-title">Product Overview</span>
+    </div>
+    <div class="section-divider"></div>
+    <p class="lead"><strong>Healthline</strong> is a website-based browser application designed to help people and pet owners make faster, safer decisions when they need health-related guidance. It is intended to run in a modern browser as a responsive web app, not as a native mobile-only product. Users can open it from a browser, use it on desktop or mobile web, and install it as a PWA if they want app-like access.</p>
+    <p>The product focuses on three practical needs: getting symptom guidance quickly, scanning prescriptions or medicine labels and checking them safely, and accessing offline first-aid instructions when internet access is weak or unavailable. The experience should feel trustworthy, clear, and simple enough to use in stressful moments. By default, users should stay within in-app screens and cards throughout the journey, with no redirections except optional YouTube educational content in medium-severity cases.</p>
+    <div class="warning">
+      <strong>Important product boundary:</strong> this is a website and browser app first. The PRD should not position it as a native mobile app, even though the UI must remain touch-friendly and responsive on phones and tablets.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">goals</span>
+      <span class="section-title">Product Goals</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Primary goals</h4>
+        <ul>
+          <li>Help users understand whether a human or pet issue seems urgent, moderate, or manageable at home.</li>
+          <li>Allow users to upload prescriptions or medicine images and extract structured medication information.</li>
+          <li>Schedule reminders according to the exact prescribed timings shown on the prescription.</li>
+          <li>Provide offline first-aid guidance that remains available without internet.</li>
+          <li>Keep end-to-end user flow in-app without redirects, except curated YouTube education links.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Secondary goals</h4>
+        <ul>
+          <li>Support both human and pet use cases in the same browser session.</li>
+          <li>Make emergency routing easy by showing relevant hospitals or veterinary clinics on a map.</li>
+          <li>Keep the UI accessible, readable, and professional on desktop browsers and smaller screens.</li>
+          <li>Stay within free or low-cost service tiers where possible.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">users</span>
+      <span class="section-title">Target Users and Use Cases</span>
+    </div>
+    <div class="section-divider"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>User group</th>
+          <th>Need</th>
+          <th>Typical situation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Individuals and families</td>
+          <td>Quick symptom guidance and first-aid instructions</td>
+          <td>A child has a fever, a parent has chest discomfort, or someone is unsure whether to seek care</td>
+        </tr>
+        <tr>
+          <td>Pet owners</td>
+          <td>Species-aware medicine safety and care guidance</td>
+          <td>A dog, cat, or common pet shows symptoms or has been given a prescription</td>
+        </tr>
+        <tr>
+          <td>People managing prescriptions</td>
+          <td>Clear dosing reminders based on prescribed timings</td>
+          <td>They need notifications at morning, afternoon, evening, or custom intervals written by a clinician</td>
+        </tr>
+        <tr>
+          <td>Users in low-connectivity areas</td>
+          <td>Reliable offline guidance for emergencies</td>
+          <td>Internet is weak or unavailable, but first-aid instructions are still needed</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">flow</span>
+      <span class="section-title">Information Architecture</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>The browser app should organize the experience around a small number of clear entry points so users are never forced to search for the right action during stress.</p>
+    <div class="mini-grid">
+      <div class="mini">
+        <div class="num">1</div>
+        <h4>Guidance</h4>
+        <p>Start a symptom conversation, choose human or pet context, and get structured guidance with suggested next actions.</p>
+      </div>
+      <div class="mini">
+        <div class="num">2</div>
+        <h4>Prescription</h4>
+        <p>Upload a prescription or medicine label, review extracted details, correct them if needed, and create reminders from the prescribed schedule.</p>
+      </div>
+      <div class="mini">
+        <div class="num">3</div>
+        <h4>First Aid</h4>
+        <p>Open offline protocols for urgent situations such as choking, bleeding, burns, seizure care, poisoning, or stroke warning signs.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">modules</span>
+      <span class="section-title">Core Modules</span>
+    </div>
+    <div class="section-divider"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>Purpose</th>
+          <th>Modes (required)</th>
+          <th>Main outputs</th>
+          <th>Key possibilities</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Module 1</strong></td>
+          <td>Symptom guidance and escalation</td>
+          <td>Human Guidance Mode, Pet Guidance Mode, Emergency Escalation Mode</td>
+          <td>Structured guidance, urgency level, next-step suggestions, in-app emergency map comparison</td>
+          <td>Human or pet mode, emergency detection, follow-up questions, in-app hospital or veterinary clinic suggestions</td>
+        </tr>
+        <tr>
+          <td><strong>Module 2</strong></td>
+          <td>Prescription scanning and medication safety</td>
+          <td>Human Prescription Mode, Pet Prescription Mode, Manual Correction Mode, Calendar Sync Mode</td>
+          <td>Extracted medicine details, dose schedule, safety warnings, reminder plan</td>
+          <td>Human or pet prescription handling, manual correction, toxic ingredient detection, reminder creation from prescribed timings</td>
+        </tr>
+        <tr>
+          <td><strong>Module 3</strong></td>
+          <td>Offline first-aid library</td>
+          <td>Offline Human Mode, Offline Pet Mode</td>
+          <td>Step-by-step text protocols that stay available offline</td>
+          <td>Expandable sections, single-open accordion behavior, cached content, zero-image zero-video delivery</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">modes</span>
+      <span class="section-title">Module Modes (Module 1, Module 2, and Module 3)</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Module 1 modes</h4>
+        <ul>
+          <li><strong>Human Guidance Mode:</strong> asks human-health clarifying questions and routes to in-app hospital or urgent care comparison cards.</li>
+          <li><strong>Pet Guidance Mode:</strong> asks species-aware clarifying questions and routes to in-app veterinary clinic or emergency-vet comparison cards.</li>
+          <li><strong>Emergency Escalation Mode:</strong> bypasses long conversation and immediately shows emergency actions plus in-app map comparison (no redirect).</li>
+        </ul>
+      </div>
+      <div class="card mod2">
+        <h4>Module 2 modes</h4>
+        <ul>
+          <li><strong>Human Prescription Mode:</strong> extracts human dosage and timing instructions from image or text input.</li>
+          <li><strong>Pet Prescription Mode:</strong> applies species and toxicity checks before reminder creation.</li>
+          <li><strong>Manual Correction Mode:</strong> user edits OCR output, timings, and duration before save.</li>
+          <li><strong>Calendar Sync Mode:</strong> pushes approved reminders to Google Calendar after authenticated consent.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Module 3 modes:</strong> <strong>Offline Human Mode</strong> and <strong>Offline Pet Mode</strong>. The same offline engine should load species-specific emergency instructions, dosage cautions, and immediate do-or-dont steps without internet.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">module 1</span>
+      <span class="section-title">Symptom Guidance</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>This module should help users describe a problem and receive clear, structured guidance. The product should not present itself as a diagnosis tool. It should instead support decision-making by explaining what the situation may require next. All actions remain in-app, and the only allowed redirection is to trusted YouTube education links in medium-severity paths.</p>
+
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>User flow</h4>
+        <ul>
+          <li>User selects either human or pet context before starting.</li>
+          <li>User enters symptoms in natural language or follows guided prompts.</li>
+          <li>The system asks clarifying questions if the description is incomplete.</li>
+          <li>The app returns urgency level, a short explanation, and a recommended next step.</li>
+          <li>If the issue appears high-risk, the app opens in-app emergency comparison cards immediately (no external redirect).</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Possible outputs</h4>
+        <ul>
+          <li><span class="highlight">Low urgency</span>: self-care guidance and watchful waiting.</li>
+          <li><span class="highlight">Medium urgency</span>: show action checklist plus high-quality educational YouTube videos (human or pet specific) for immediate safe handling.</li>
+          <li><span class="highlight">High urgency</span>: show nearest hospitals or veterinary hospitals with distance, ETA, rating, and in-app live map comparison for fastest routing.</li>
+          <li><span class="highlight">Unclear input</span>: ask more questions before making a recommendation.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Module 1 examples (explicit)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Input example</th>
+          <th>Detected level</th>
+          <th>In-app output example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Human: "Mild fever since morning, drinking water, no breathing issue"</td>
+          <td>Low</td>
+          <td>Self-care checklist, hydration reminders, red-flag watch timer, and revisit prompt in 4 hours.</td>
+        </tr>
+        <tr>
+          <td>Pet: "Dog vomited twice, low appetite, still alert"</td>
+          <td>Medium</td>
+          <td>Do-now steps, warning signs card, and curated YouTube handling video list with "when to escalate" banner.</td>
+        </tr>
+        <tr>
+          <td>Human: "Severe chest pain and shortness of breath now"</td>
+          <td>High</td>
+          <td>Emergency instruction card + in-app hospital comparison list with ETA, distance, rating, and one-tap call buttons.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Module 1 metrics (explicit definitions)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Definition and formula</th>
+          <th>Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Severity agreement rate</td>
+          <td>Percent of sampled cases where model urgency matches reviewer-approved urgency. Formula: matching cases / audited cases.</td>
+          <td>at least 90%</td>
+        </tr>
+        <tr>
+          <td>Emergency detection recall</td>
+          <td>Percent of true emergency cases correctly flagged as high. Formula: true positives / (true positives + false negatives).</td>
+          <td>at least 97%</td>
+        </tr>
+        <tr>
+          <td>False emergency rate</td>
+          <td>Percent of non-emergency cases incorrectly escalated to high. Formula: false positives / non-emergency cases.</td>
+          <td>at most 8%</td>
+        </tr>
+        <tr>
+          <td>Time to first safe action</td>
+          <td>Median time from user submit to first actionable output card in app.</td>
+          <td>under 2.5 seconds</td>
+        </tr>
+        <tr>
+          <td>In-app containment rate</td>
+          <td>Percent of sessions completed without leaving the app (excluding user-initiated YouTube links).</td>
+          <td>at least 98%</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Severity routing details (mandatory)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Module behavior</th>
+          <th>UI output</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Low</td>
+          <td>Self-care guidance with red-flag monitoring window</td>
+          <td>Checklist + follow-up timer + disclaimer</td>
+        </tr>
+        <tr>
+          <td>Medium</td>
+          <td>Guided care plus trusted explainer videos</td>
+          <td>YouTube learning cards, watch-order, and "when to escalate" banner</td>
+        </tr>
+        <tr>
+          <td>High</td>
+          <td>Immediate escalation and route comparison</td>
+          <td>Map cards with nearest hospital/vet comparison by ETA, distance, and emergency readiness</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Human and pet behavior</h3>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Human mode</h4>
+        <ul>
+          <li>Use human health framing and human emergency destinations.</li>
+          <li>Support symptom categories such as fever, breathing issues, chest pain, injury, allergic reaction, vomiting, dehydration, and mental confusion.</li>
+          <li>Recommend hospitals, urgent care centers, or emergency services when needed.</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Pet mode</h4>
+        <ul>
+          <li>Use species-aware phrasing for dogs, cats, and other common pets.</li>
+          <li>Consider appetite changes, lethargy, vomiting, breathing difficulty, poisoning, injury, or abnormal behavior.</li>
+          <li>Recommend veterinary clinics, emergency vets, or poison help resources when needed.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Response format requirement:</strong> outputs should be structured enough for the interface to render them consistently. A suggested shape includes urgency, explanation, immediate action, follow-up questions, and destination type when escalation is necessary. The response should always include a visible safety disclaimer such as “This is not a medical diagnosis.”
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">module 2</span>
+      <span class="section-title">Prescription Scanning and Reminder Scheduling</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>This module handles medicine-related images or prescriptions and turns them into actionable medication plans. It should be explicit that reminders are created from the prescribed timings written on the prescription, not from a generic timer chosen by the user unless the user manually overrides or corrects the extracted schedule. Upload, review, correction, and save all happen inside the app, with no redirections.</p>
+
+    <div class="grid-2">
+      <div class="card mod2">
+        <h4>Input possibilities</h4>
+        <ul>
+          <li>Photo of a handwritten or printed prescription.</li>
+          <li>Photo of a medicine box, strip, or label.</li>
+          <li>Image containing one or more medicines together.</li>
+          <li>Manual entry when OCR is unclear or the image quality is poor.</li>
+        </ul>
+      </div>
+      <div class="card mod2">
+        <h4>Output possibilities</h4>
+        <ul>
+          <li>Medicine name, dose, frequency, route, and duration.</li>
+          <li>Schedule extracted from phrases such as morning, after food, twice daily, every 8 hours, or specific times.</li>
+          <li>Warnings for toxic ingredients, duplicate ingredients, or unsafe human medicine use for pets.</li>
+          <li>Reminder plan that follows prescribed timings and repeats until the course ends.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Reminder behavior</h3>
+    <div class="card mod2">
+      <ul>
+        <li>Reminders should be generated from the timing instructions on the prescription, such as 8:00 AM, 2:00 PM, and 10:00 PM, or from pattern-based instructions like after breakfast and after dinner.</li>
+        <li>If the prescription provides only relative timing, the app should ask the user to confirm actual local times before saving reminders.</li>
+        <li>If multiple medicines have different schedules, the app should create separate reminder series for each medicine.</li>
+        <li>If a medicine is taken for a limited course, reminders should stop automatically when the course ends.</li>
+        <li>The user should be able to edit extracted times before saving, because real prescriptions often need correction.</li>
+        <li>After saving, the reminder schedule should sync through Google Calendar API so notifications appear across the user’s connected web and calendar ecosystem.</li>
+      </ul>
+    </div>
+
+    <h3>Human and pet sub-modes</h3>
+    <div class="grid-2">
+      <div class="card mod2">
+        <h4>Human prescriptions</h4>
+        <ul>
+          <li>Recognize common adult and pediatric medicine schedules.</li>
+          <li>Support meal-based, hourly, daily, and short-course timing instructions.</li>
+          <li>Allow Calendar export after sign-in so reminders can appear in the user’s calendar.</li>
+        </ul>
+      </div>
+      <div class="card mod2">
+        <h4>Pet prescriptions</h4>
+        <ul>
+          <li>Ask for species, breed, and age when needed to improve caution messages.</li>
+          <li>Flag human medicines that may be dangerous to pets.</li>
+          <li>Present dosage and reminder schedules in a pet-safe context, with clear advice to verify with a veterinarian when uncertain.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="warning">
+      <strong>Safety requirement:</strong> the app must clearly warn users when a medicine might be dangerous for pets or when the extracted prescription text is uncertain. The UI should encourage human review before any reminder is finalized.
+    </div>
+
+    <h3>Module 2 examples (explicit)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Input example</th>
+          <th>Processing result</th>
+          <th>In-app output example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Prescription text: "Amoxicillin 500 mg after food, 8 AM and 8 PM for 5 days"</td>
+          <td>Extract medicine, dose, timing, duration</td>
+          <td>Two daily reminders for 5 days, editable before save, then Calendar sync confirmation.</td>
+        </tr>
+        <tr>
+          <td>Pet label: "Paracetamol syrup" for cat profile</td>
+          <td>Toxicity rule triggered</td>
+          <td>High-visibility pet danger warning, no auto-reminder until manual veterinarian confirmation.</td>
+        </tr>
+        <tr>
+          <td>Blurred handwritten note with low OCR confidence</td>
+          <td>Confidence below threshold</td>
+          <td>Manual correction form opens with highlighted uncertain tokens and "confirm before save" gate.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Deep learning + CV pipeline for prescription and label analysis</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Stage</th>
+          <th>Model family</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Image quality gate</td>
+          <td>Lightweight CNN quality scorer</td>
+          <td>Reject blurred/angled images and request retake before OCR.</td>
+        </tr>
+        <tr>
+          <td>Layout + field detection</td>
+          <td>YOLOv8/RT-DETR document detectors</td>
+          <td>Locate medicine name, dosage line, frequency line, doctor note region, and label blocks.</td>
+        </tr>
+        <tr>
+          <td>Handwritten text recognition</td>
+          <td>TrOCR/PARSeq/Donut fine-tuned on prescription handwriting</td>
+          <td>Read cursive and shorthand clinician writing with confidence scores.</td>
+        </tr>
+        <tr>
+          <td>Medical NER extraction</td>
+          <td>BioClinicalBERT or instruction-tuned medical LLM</td>
+          <td>Convert raw OCR text into structured entities: medicine, dose, route, frequency, duration.</td>
+        </tr>
+        <tr>
+          <td>Safety classification</td>
+          <td>Rule engine + toxicity classifier</td>
+          <td>Detect pet-unsafe compounds, duplicate APIs, and dose anomalies.</td>
+        </tr>
+        <tr>
+          <td>Human-in-the-loop confirmation</td>
+          <td>Confidence threshold gate</td>
+          <td>Any low-confidence extraction must force manual review before reminder creation.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">module 3</span>
+      <span class="section-title">Offline First Aid</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>The offline first-aid section is meant to stay available even when the browser cannot reach the internet. The content should be text-only, easy to scan, and structured for stressful situations. It should use a single-open accordion so the user can move quickly through the topic they need. This module must support both human mode and pet mode offline. All protocol navigation remains in-app and never depends on external websites.</p>
+
+    <div class="grid-2">
+      <div class="card mod3">
+        <h4>Included protocol groups</h4>
+        <ul>
+          <li>CPR for adult, child, and infant.</li>
+          <li>Choking response for age-specific situations.</li>
+          <li>Bleeding control and wound stabilization.</li>
+          <li>Burn care and cooling guidance.</li>
+          <li>Anaphylaxis and severe allergic reaction steps.</li>
+          <li>Fracture, sprain, and injury handling.</li>
+          <li>Stroke warning signs and immediate action.</li>
+          <li>Seizure support and what not to do.</li>
+          <li>Poisoning response and emergency escalation.</li>
+          <li>Additional emergency topics relevant to the target audience.</li>
+        </ul>
+      </div>
+      <div class="card mod3">
+        <h4>Offline expectations</h4>
+        <ul>
+          <li>All protocol text must remain available after the first load.</li>
+          <li>No videos, large images, or network-dependent content should be required.</li>
+          <li>Users must be able to open this module immediately during no-signal situations.</li>
+          <li>Content updates can sync later, but the last cached version must remain usable.</li>
+          <li>Pet mode must include species-specific first-aid actions and poison-risk notes.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Offline algorithm expectations</h3>
+    <ul>
+      <li>Use deterministic severity-routing rules offline (no network LLM dependency) for consistent behavior.</li>
+      <li>Use compressed indexed JSON protocol bundles for O(1) topic lookup by symptom key.</li>
+      <li>Use stale-while-revalidate caching for instant reads and safe background updates.</li>
+      <li>Use conflict-safe local versioning so partially updated content is never shown.</li>
+    </ul>
+
+    <h3>Module 3 examples (explicit)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Offline scenario</th>
+          <th>User action</th>
+          <th>In-app output example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>No network, adult choking incident</td>
+          <td>Open First Aid -> Choking -> Adult</td>
+          <td>Step-by-step protocol with timer prompts and "call emergency now" strip.</td>
+        </tr>
+        <tr>
+          <td>No network, dog suspected chocolate ingestion</td>
+          <td>Open Pet Mode -> Poisoning</td>
+          <td>Immediate do/don't cards, toxicity warning, and emergency vet call action.</td>
+        </tr>
+        <tr>
+          <td>No network, child burn injury</td>
+          <td>Open Burns protocol</td>
+          <td>Cooling steps, unsafe-action warnings, and escalation criteria if burn is severe.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Module 3 pet mode behavior</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Pet mode capability</th>
+          <th>Offline requirement</th>
+          <th>Output style</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Species-aware emergency protocol</td>
+          <td>Dog, cat, and common pet first-aid packs must be locally cached.</td>
+          <td>Step cards with "do now" and "do not do" actions.</td>
+        </tr>
+        <tr>
+          <td>Toxicity quick lookup</td>
+          <td>Common toxic foods and medicines available without internet.</td>
+          <td>Red warning strips with immediate vet escalation prompts.</td>
+        </tr>
+        <tr>
+          <td>Weight-aware caution hints</td>
+          <td>No auto-dosing; only caution bands and vet verification prompts offline.</td>
+          <td>Safe guidance banner + call-vet action button.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">account</span>
+      <span class="section-title">Authentication and Account Behavior</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Google Sign-In purpose</h4>
+        <ul>
+          <li>Required for Gmail + Calendar integration and reminder export features.</li>
+          <li>Should not block browsing the rest of the app.</li>
+          <li>Should be clearly explained before the user connects an account.</li>
+          <li>Uses OAuth 2.0 Authorization Code with PKCE for browser security.</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Account possibilities</h4>
+        <ul>
+          <li>Users may browse without signing in.</li>
+          <li>Signed-in users can export reminders to Google Calendar.</li>
+          <li>Signed-in users can enable Gmail event detection so meeting or appointment emails can be converted to calendar events with one tap confirmation.</li>
+          <li>Local profiles can retain human or pet context for faster reuse.</li>
+          <li>Users can revoke calendar permissions and disconnect account anytime.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Defined logins and auth modes</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Login/Auth mode</th>
+          <th>Definition</th>
+          <th>When used</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Guest mode (no login)</td>
+          <td>User can access guidance, first aid, and local reminder drafting without account linkage.</td>
+          <td>Default entry to keep onboarding friction low.</td>
+        </tr>
+        <tr>
+          <td>Google login (OAuth)</td>
+          <td>User signs in with Google to enable secure Gmail + Calendar API access.</td>
+          <td>When user chooses reminder sync or email-based appointment detection.</td>
+        </tr>
+        <tr>
+          <td>Connected session</td>
+          <td>Short-lived access token with minimal scope for calendar event create/update.</td>
+          <td>During reminder export and edit.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Auth requirements</h3>
+    <ul>
+      <li>Use minimum identity scopes: <strong>openid</strong> and <strong>email</strong>, then request only feature-specific scopes (<strong>calendar.events</strong> and <strong>gmail.readonly</strong>) when user enables those features.</li>
+      <li>For Gmail appointment extraction, use least-privilege email scope such as <strong>https://www.googleapis.com/auth/gmail.readonly</strong> and only parse relevant appointment categories.</li>
+      <li>Store refresh tokens only on a secure backend if needed; do not keep long-lived tokens in local storage.</li>
+      <li>Require explicit consent screen text: why calendar access is needed and what event data is created.</li>
+      <li>Provide one-click sign out and account disconnect in settings.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">pipeline</span>
+      <span class="section-title">End-to-End AI Pipeline (Like System Diagram)</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>This layout follows the same graphic style as your reference and stays web-first: left-to-right blocks for browser-side processing, cloud inference, IR layer, and decision blocks before final outputs.</p>
+    <div class="pipeline-diagram">
+      <div class="wf-title">Healthline End-to-End Data Processing Workflow</div>
+      <div class="pipeline-svg-wrap" role="img" aria-label="Enhanced SVG diagram showing Healthline end-to-end AI pipeline from user input through safety validation to in-app outputs.">
+        <svg class="pipeline-svg" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fdfbf6"/>
+              <stop offset="100%" stop-color="#f1eee4"/>
+            </linearGradient>
+            <linearGradient id="laneBlue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e9f2ff"/>
+              <stop offset="100%" stop-color="#dbeaff"/>
+            </linearGradient>
+            <linearGradient id="laneAmber" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff8df"/>
+              <stop offset="100%" stop-color="#fff1c0"/>
+            </linearGradient>
+            <linearGradient id="laneGreen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#eaf8ed"/>
+              <stop offset="100%" stop-color="#daf0df"/>
+            </linearGradient>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#3d4a63" />
+            </marker>
+            <style>
+              .lane-title { font: 700 13px 'JetBrains Mono', monospace; letter-spacing: 0.6px; text-transform: uppercase; fill: #0a0c10; }
+              .box-title { font: 700 12px 'JetBrains Mono', monospace; fill: #0a0c10; }
+              .box-copy { font: 500 11.5px 'Outfit', sans-serif; fill: #11141a; }
+              .mini-copy { font: 600 10.5px 'Outfit', sans-serif; fill: #21324f; }
+              .output-copy { font: 700 11px 'Outfit', sans-serif; fill: #10321f; }
+            </style>
+          </defs>
+
+          <rect x="0" y="0" width="1200" height="760" fill="url(#bgGrad)" />
+
+          <rect x="24" y="26" width="365" height="560" rx="12" fill="url(#laneBlue)" stroke="#8cb3e8" stroke-width="1.5"/>
+          <text x="42" y="52" class="lane-title">01. Input and Inference Layer</text>
+
+          <rect x="42" y="72" width="329" height="98" rx="10" fill="#ffffff" stroke="#9fbbe6"/>
+          <text x="56" y="96" class="box-title">Web Input and Mode Selection</text>
+          <text x="56" y="116" class="box-copy">Symptom chat (human/pet), prescription upload, label upload,</text>
+          <text x="56" y="133" class="box-copy">appointment email extraction request, and context metadata.</text>
+
+          <line x1="206" y1="170" x2="206" y2="204" stroke="#3d4a63" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="42" y="206" width="329" height="86" rx="10" fill="#ffffff" stroke="#9fbbe6"/>
+          <text x="56" y="230" class="box-title">Request Pre-Processing</text>
+          <text x="56" y="250" class="box-copy">Normalization, denoise/crop, language detect, PII masking,</text>
+          <text x="56" y="267" class="box-copy">mode validation, and safety pre-checks.</text>
+
+          <line x1="206" y1="292" x2="206" y2="324" stroke="#3d4a63" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="42" y="326" width="156" height="112" rx="10" fill="#f4f9ff" stroke="#84a9e6"/>
+          <text x="54" y="348" class="box-title">Browser-Side</text>
+          <text x="54" y="366" class="mini-copy">Quick red-flag detector</text>
+          <text x="54" y="383" class="mini-copy">Image quality gate</text>
+          <text x="54" y="400" class="mini-copy">Offline first-aid trigger</text>
+
+          <rect x="214" y="326" width="157" height="112" rx="10" fill="#eef6ff" stroke="#84a9e6"/>
+          <text x="226" y="348" class="box-title">Cloud Inference</text>
+          <text x="226" y="366" class="mini-copy">Handwriting OCR + CV</text>
+          <text x="226" y="383" class="mini-copy">Symptom NLP parsing</text>
+          <text x="226" y="400" class="mini-copy">Urgency scoring</text>
+
+          <rect x="405" y="26" width="356" height="560" rx="12" fill="url(#laneAmber)" stroke="#e0b95f" stroke-width="1.5"/>
+          <text x="422" y="52" class="lane-title">02. Context and Decision Layer</text>
+
+          <rect x="423" y="72" width="320" height="94" rx="10" fill="#fffdf5" stroke="#e0bf73"/>
+          <text x="437" y="96" class="box-title">Canonical IR JSON</text>
+          <text x="437" y="116" class="box-copy">Merge CV + NLP events into schema-validated contract:</text>
+          <text x="437" y="133" class="box-copy">subject_context, incident_context, policy_context.</text>
+
+          <line x1="583" y1="166" x2="583" y2="198" stroke="#3d4a63" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="423" y="200" width="320" height="94" rx="10" fill="#fffdf5" stroke="#e0bf73"/>
+          <text x="437" y="224" class="box-title">Grounding and Evidence</text>
+          <text x="437" y="244" class="box-copy">RAG retrieval from trusted medical and pet-care corpus</text>
+          <text x="437" y="261" class="box-copy">with source IDs, freshness, and confidence weighting.</text>
+
+          <line x1="583" y1="294" x2="583" y2="326" stroke="#3d4a63" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="423" y="328" width="320" height="116" rx="10" fill="#fffdf5" stroke="#e0bf73"/>
+          <text x="437" y="352" class="box-title">Decision and Validation Gates</text>
+          <text x="437" y="372" class="mini-copy">Schema gate + policy gate</text>
+          <text x="437" y="389" class="mini-copy">Consistency gate + confidence gate</text>
+          <text x="437" y="406" class="mini-copy">Escalation gate with emergency override</text>
+
+          <rect x="777" y="26" width="398" height="560" rx="12" fill="url(#laneGreen)" stroke="#88c39a" stroke-width="1.5"/>
+          <text x="794" y="52" class="lane-title">03. In-App Outputs and Actions</text>
+
+          <rect x="795" y="72" width="362" height="80" rx="10" fill="#f6fff8" stroke="#8dc89f"/>
+          <text x="810" y="96" class="box-title">Guidance Cards</text>
+          <text x="810" y="116" class="box-copy">Low/Medium/High urgency cards with immediate actions</text>
+          <text x="810" y="133" class="box-copy">and visible non-diagnostic disclaimer.</text>
+
+          <rect x="795" y="166" width="362" height="80" rx="10" fill="#f6fff8" stroke="#8dc89f"/>
+          <text x="810" y="190" class="box-title">Medication Safety and Reminders</text>
+          <text x="810" y="210" class="box-copy">Extracted medicine plan, corrections, and calendar-ready</text>
+          <text x="810" y="227" class="box-copy">events from prescribed timings.</text>
+
+          <rect x="795" y="260" width="362" height="80" rx="10" fill="#f6fff8" stroke="#8dc89f"/>
+          <text x="810" y="284" class="box-title">Emergency Comparison View</text>
+          <text x="810" y="304" class="box-copy">In-app hospital/vet compare by ETA, distance, rating,</text>
+          <text x="810" y="321" class="box-copy">and one-tap call actions. No external redirect.</text>
+
+          <rect x="795" y="354" width="362" height="80" rx="10" fill="#f6fff8" stroke="#8dc89f"/>
+          <text x="810" y="378" class="box-title">Offline First-Aid Protocols</text>
+          <text x="810" y="398" class="box-copy">Human and pet emergency text packs available without</text>
+          <text x="810" y="415" class="box-copy">internet via service-worker cache.</text>
+
+          <rect x="795" y="448" width="362" height="80" rx="10" fill="#f6fff8" stroke="#8dc89f"/>
+          <text x="810" y="472" class="box-title">Analytics and Feedback Loop</text>
+          <text x="810" y="492" class="box-copy">Outcome metrics, correction feedback, safety audit trail,</text>
+          <text x="810" y="509" class="box-copy">and model-quality dashboards.</text>
+
+          <line x1="371" y1="382" x2="423" y2="382" stroke="#3d4a63" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="743" y1="382" x2="795" y2="382" stroke="#3d4a63" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="24" y="612" width="1152" height="120" rx="12" fill="#edf7ef" stroke="#b7cbb9"/>
+          <text x="44" y="640" class="box-title">Final Policy Constraint</text>
+          <text x="44" y="662" class="output-copy">All core journeys remain fully in-app. The only permitted external redirection is optional YouTube educational content in medium-severity guidance.</text>
+          <text x="44" y="684" class="output-copy">High-severity flows use in-app emergency comparison cards and immediate action prompts without redirect dependency.</text>
+        </svg>
+      </div>
+
+      <div class="pipeline-legend" aria-hidden="true">
+        <span class="tag tag-blue">Input + Inference</span>
+        <span class="tag tag-amber">Context + Validation</span>
+        <span class="tag tag-green">In-App Outputs</span>
+        <span class="tag tag-red">Safety Gate Enforced</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">context</span>
+      <span class="section-title">Context Engineering (Main Important Thing)</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>AI quality and user trust are primarily controlled by context engineering. The system must never call models with raw user input only. It should always build a strict context envelope, validate it, and attach evidence so the answer remains grounded, auditable, and safer.</p>
+
+    <h3>Context engineering principles</h3>
+    <ul>
+      <li><strong>Grounded first:</strong> every recommendation must point to approved protocol evidence, not only model memory.</li>
+      <li><strong>Minimum necessary data:</strong> include only fields required for safety and personalization, reducing privacy risk.</li>
+      <li><strong>Deterministic assembly:</strong> context should be built by backend templates, never free-form by client UI.</li>
+      <li><strong>Versioned contracts:</strong> context schema, prompts, and policy packs must be versioned for reproducibility.</li>
+      <li><strong>Fail closed:</strong> if required context is missing or contradictory, block response and request clarification.</li>
+    </ul>
+
+    <h3>How everything should be done and why</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Step</th>
+          <th>How to do it</th>
+          <th>Why this way</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1. Normalize input</td>
+          <td>Convert user text, OCR output, and metadata into canonical fields (symptoms, duration, species, medicine entities, timezone).</td>
+          <td>Removes ambiguity early and prevents downstream model drift due to inconsistent formats.</td>
+        </tr>
+        <tr>
+          <td>2. Build patient/pet profile context</td>
+          <td>Attach age band, mode (human/pet), species, weight band (pet), known risk factors, allergies, and language.</td>
+          <td>Risk interpretation changes heavily by profile; without this, recommendations can be unsafe.</td>
+        </tr>
+        <tr>
+          <td>3. Retrieve trusted evidence</td>
+          <td>Use RAG against approved protocol sets; include top evidence chunks with source IDs and freshness timestamps.</td>
+          <td>Grounded evidence reduces hallucinations and makes responses explainable.</td>
+        </tr>
+        <tr>
+          <td>4. Inject policy context</td>
+          <td>Add machine-readable guardrails: no diagnosis claims, escalation rules, pet toxicity hard stops, mandatory disclaimers.</td>
+          <td>Hard policies enforce safety even when model output confidence is high.</td>
+        </tr>
+        <tr>
+          <td>5. Add temporal and channel context</td>
+          <td>Attach local time, medication window, appointment source (manual/Gmail), and offline/online state flags.</td>
+          <td>Timing directly affects urgency and reminder correctness; channel flags choose safe fallback logic.</td>
+        </tr>
+        <tr>
+          <td>6. Score uncertainty</td>
+          <td>Compute confidence from OCR quality, classifier confidence, contradiction checks, and missing critical fields.</td>
+          <td>Creates a reliable trigger for manual review and prevents overconfident unsafe responses.</td>
+        </tr>
+        <tr>
+          <td>7. Generate structured response</td>
+          <td>Require strict JSON output: urgency, reasoning summary, immediate actions, escalation destination, disclaimer, evidence_refs.</td>
+          <td>Structured output is testable, easy to render, and easier to filter before showing users.</td>
+        </tr>
+        <tr>
+          <td>8. Post-response validation</td>
+          <td>Run schema, policy, consistency, and escalation gates; if fail, auto-fallback to safe script and ask clarifying questions.</td>
+          <td>Final safety barrier ensures only compliant, high-trust outputs reach users.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Context envelope contract (backend-owned)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Envelope field</th>
+          <th>What to include</th>
+          <th>Why required</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>subject_context</td>
+          <td>human or pet mode, age/weight band, species, risk factors</td>
+          <td>Core personalization and safety relevance.</td>
+        </tr>
+        <tr>
+          <td>incident_context</td>
+          <td>symptoms, onset time, severity signals, injury/poison indicators</td>
+          <td>Defines severity routing and escalation pathway.</td>
+        </tr>
+        <tr>
+          <td>medication_context</td>
+          <td>medicine entities, dosage text, schedule extraction, uncertainty tags</td>
+          <td>Prevents medication timing and toxicity mistakes.</td>
+        </tr>
+        <tr>
+          <td>evidence_context</td>
+          <td>retrieved protocol snippets with source IDs and version</td>
+          <td>Supports grounded, auditable recommendations.</td>
+        </tr>
+        <tr>
+          <td>policy_context</td>
+          <td>disallowed claims, emergency escalation rules, disclaimer template</td>
+          <td>Safety and compliance enforcement.</td>
+        </tr>
+        <tr>
+          <td>runtime_context</td>
+          <td>locale, timezone, online/offline state, feature flags, model version</td>
+          <td>Correct routing, traceability, and reproducibility.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Operational controls</h3>
+    <ul>
+      <li>Keep context assembly on backend only; client sends raw inputs and receives structured outputs.</li>
+      <li>Log context hash, model version, and rule-pack version for each response for audit and debugging.</li>
+      <li>Run A/B tests on prompt templates with medical safety metrics, not only engagement metrics.</li>
+      <li>Route high-severity or low-confidence cases to deterministic emergency UI instead of open-ended model replies.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">backend</span>
+      <span class="section-title">Backend + Database Architecture</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Backend services</h4>
+        <ul>
+          <li><strong>API Gateway:</strong> auth, rate limits, tenant-level controls.</li>
+          <li><strong>Inference Orchestrator:</strong> dispatches OCR, CV, and NLP stages and merges outputs.</li>
+          <li><strong>Safety Service:</strong> post-model rule checks, toxicity checks, and escalation policy engine.</li>
+          <li><strong>Calendar/Gmail Connector:</strong> appointment extraction and event creation with user consent.</li>
+          <li><strong>Feedback Collector:</strong> captures corrections, quality ratings, and incident reports.</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Database design</h4>
+        <ul>
+          <li><strong>PostgreSQL:</strong> users, pets, reminders, guidance sessions, audit trails.</li>
+          <li><strong>Object store:</strong> encrypted prescription images and processed artifacts with retention policy.</li>
+          <li><strong>Vector DB:</strong> protocol embeddings and retrieval for grounded responses.</li>
+          <li><strong>Redis:</strong> short-lived session context and deduplication keys.</li>
+          <li><strong>Analytics warehouse:</strong> model quality metrics, routing outcomes, SLA dashboards.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Data trust controls</h3>
+    <ul>
+      <li>Encrypt data at rest and in transit; keep secrets in managed vaults only.</li>
+      <li>Use RBAC for all admin tools and full audit logging of medical-data access.</li>
+      <li>Apply strict retention windows with user-controlled deletion workflows.</li>
+      <li>Tokenize sensitive identifiers before any model training or analytics export.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">validation</span>
+      <span class="section-title">AI Validation and Filter Layer Before User Output</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>Because primary goals depend on AI judgment, every response must pass a multi-gate validation chain before it reaches the user.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Gate</th>
+          <th>Validation logic</th>
+          <th>Failure action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Schema gate</td>
+          <td>Response must conform to strict JSON schema and include disclaimer fields.</td>
+          <td>Reject and re-run with safer prompt.</td>
+        </tr>
+        <tr>
+          <td>Medical policy gate</td>
+          <td>No diagnosis claim, no dosage invention, no unsafe home treatment for high severity.</td>
+          <td>Block response and trigger fallback script.</td>
+        </tr>
+        <tr>
+          <td>Consistency gate</td>
+          <td>Cross-check model output with rules and extracted evidence chunks.</td>
+          <td>Mark uncertain and request clarification.</td>
+        </tr>
+        <tr>
+          <td>Confidence gate</td>
+          <td>Minimum confidence threshold for OCR and symptom classification.</td>
+          <td>Force manual confirmation screen.</td>
+        </tr>
+        <tr>
+          <td>Escalation gate</td>
+          <td>If severe red flags exist, must route to emergency map cards.</td>
+          <td>Override conversational response with emergency view.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">feedback</span>
+      <span class="section-title">Result Feedback Mechanism</span>
+    </div>
+    <div class="section-divider"></div>
+    <ul>
+      <li>Every major output card should support quick feedback: helpful, not helpful, risky, incorrect extraction.</li>
+      <li>Correction UI should allow users to fix medicine name, dose, schedule, and severity mismatch.</li>
+      <li>Feedback must be linked to model version, prompt template version, and context bundle hash.</li>
+      <li>Weekly retraining queue should prioritize high-severity mistakes first.</li>
+      <li>Trusted medical reviewers should sample flagged outputs and update rule packs.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">state</span>
+      <span class="section-title">Data and State Requirements</span>
+    </div>
+    <div class="section-divider"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>State area</th>
+          <th>Required data</th>
+          <th>Why it matters</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Global mode</td>
+          <td>Human or pet selection</td>
+          <td>Controls language, safety logic, destination type, and content framing</td>
+        </tr>
+        <tr>
+          <td>Human profile</td>
+          <td>Name, age group if needed, known conditions</td>
+          <td>Helps with guidance context and reminder personalization</td>
+        </tr>
+        <tr>
+          <td>Pet profile</td>
+          <td>Name, species, breed, age</td>
+          <td>Supports safer medicine warnings and more accurate advice framing</td>
+        </tr>
+        <tr>
+          <td>Prescription record</td>
+          <td>Medicine list, schedule, duration, warnings, notes</td>
+          <td>Used to render reminders, safety alerts, and calendar items</td>
+        </tr>
+        <tr>
+          <td>Reminder schedule</td>
+          <td>Exact times, recurrence, end date, status</td>
+          <td>Needed for notifications and calendar sync</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">requirements</span>
+      <span class="section-title">Functional Requirements</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Navigation and layout</h4>
+        <ul>
+          <li>The app should feel like a clean browser-based product, not a mobile-native clone.</li>
+          <li>Main actions must be accessible from the primary screen.</li>
+          <li>The UI should adapt gracefully for desktop, laptop, tablet, and phone browsers.</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Interaction requirements</h4>
+        <ul>
+          <li>Touch targets should remain at least 44px high.</li>
+          <li>Forms should support image upload, manual correction, and confirmation steps.</li>
+          <li>All critical action buttons must be test-covered and fail-safe so taps always trigger expected behavior.</li>
+          <li>Errors should be explainable in plain language.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Required behaviors</h3>
+    <ul>
+      <li>The app must distinguish human and pet experiences throughout the product.</li>
+      <li>The app must clearly show emergency options when an issue appears severe.</li>
+      <li>The app must create reminders from prescription timings, sync them through Google Calendar API after sign-in, and still allow user correction before saving.</li>
+      <li>The app must support offline access to first-aid content after initial caching.</li>
+      <li>The app must visibly show the disclaimer that it is not a medical diagnosis tool.</li>
+      <li>The app must keep users inside in-app flows and avoid external redirections, except user-initiated YouTube educational links in medium-severity cases.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">quality</span>
+      <span class="section-title">Non-Functional Requirements</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Performance and reliability</h4>
+        <ul>
+          <li>Fast initial load in modern browsers.</li>
+          <li>Offline-first behavior for first-aid content.</li>
+          <li>Graceful failure when external APIs are unavailable.</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Accessibility and quality</h4>
+        <ul>
+          <li>Readable contrast and clear hierarchy.</li>
+          <li>Keyboard operable interactions where practical.</li>
+          <li>Simple language suitable for stressful moments.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="tag tag-blue">Browser app</span>
+      <span class="tag tag-green">Offline-first first aid</span>
+      <span class="tag tag-amber">Calendar reminder support</span>
+      <span class="tag tag-red">Safety warnings required</span>
+      <p style="margin-top: 10px;">The product should remain clearly positioned as a website with PWA behavior, not as a native mobile app. The visual design may be optimized for mobile browsers, but the product definition should stay browser-first.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">safety</span>
+      <span class="section-title">Safety and Content Rules</span>
+    </div>
+    <div class="section-divider"></div>
+    <ul>
+      <li>All AI-generated medical guidance must include a non-diagnostic disclaimer.</li>
+      <li>Pet medicine warnings must be stronger and more explicit when toxicity is known or suspected.</li>
+      <li>When extracted prescription text is uncertain, the interface must ask for manual confirmation.</li>
+      <li>Emergency recommendations should be direct and not buried under extra text.</li>
+      <li>First-aid content should be factual, concise, and suitable for offline reading.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">stack</span>
+      <span class="section-title">Technical Stack</span>
+    </div>
+    <div class="section-divider"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Technology</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Frontend</td>
+          <td>React + Vite</td>
+          <td>Fast browser-first app development</td>
+        </tr>
+        <tr>
+          <td>Styling</td>
+          <td>Tailwind CSS or a similar utility-based system</td>
+          <td>Responsive layout and consistent component styling</td>
+        </tr>
+        <tr>
+          <td>AI</td>
+          <td>Gemini 1.5 Flash / multimodal support</td>
+          <td>Symptom guidance and prescription extraction</td>
+        </tr>
+        <tr>
+          <td>Email integration</td>
+          <td>Gmail API (readonly) + secure parser service</td>
+          <td>Detect appointment emails and generate one-tap calendar events</td>
+        </tr>
+        <tr>
+          <td>Maps</td>
+          <td>Google Maps JavaScript API</td>
+          <td>Show hospitals or veterinary clinics when escalation is needed</td>
+        </tr>
+        <tr>
+          <td>Calendar</td>
+          <td>Google Calendar API + Google Sign-In</td>
+          <td>Export reminders based on prescribed timings</td>
+        </tr>
+        <tr>
+          <td>PWA</td>
+          <td>Service Worker + Workbox / Vite PWA tooling</td>
+          <td>Cache offline first-aid content and basic app assets</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">business</span>
+      <span class="section-title">Monetization Strategy for Scale</span>
+    </div>
+    <div class="section-divider"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Plan tier</th>
+          <th>What stays free</th>
+          <th>Paid expansion</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Free baseline</td>
+          <td>Core symptom guidance, offline first aid, reminder creation, limited scans</td>
+          <td>N/A</td>
+        </tr>
+        <tr>
+          <td>Pro individual</td>
+          <td>Everything in free</td>
+          <td>Advanced scan limits, history analytics, smart follow-ups, richer appointment sync automation</td>
+        </tr>
+        <tr>
+          <td>Family/Pet bundle</td>
+          <td>Multiple profiles</td>
+          <td>Shared care dashboard, caretaker access, multi-pet protocol packs</td>
+        </tr>
+        <tr>
+          <td>Clinic/partner tier</td>
+          <td>Read-only referral flow</td>
+          <td>Operational dashboards, API access, white-label integrations</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">cost</span>
+      <span class="section-title">Free-First Requirement</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="warning">
+      <strong>Mandatory constraint:</strong> all baseline product capabilities should run on free tiers for prototype and challenge submission. Paid upgrades are optional and must never be required for core user flow demos.
+    </div>
+    <ul>
+      <li>Primary demo path must work on free plans for hosting, auth, and storage/caching.</li>
+      <li>External APIs with quotas should have fallback behavior when limits are reached.</li>
+      <li>If any feature enters paid quota, the UI should show a transparent fallback message.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">links</span>
+      <span class="section-title">Integrations and Deployment Links</span>
+    </div>
+    <div class="section-divider"></div>
+
+    <h3>Integration links</h3>
+    <ul class="link-list">
+      <li><strong>Google OAuth 2.0 (Web):</strong> <a href="https://developers.google.com/identity/protocols/oauth2" target="_blank" rel="noopener noreferrer">https://developers.google.com/identity/protocols/oauth2</a></li>
+      <li><strong>Google Calendar API:</strong> <a href="https://developers.google.com/calendar/api/guides/overview" target="_blank" rel="noopener noreferrer">https://developers.google.com/calendar/api/guides/overview</a></li>
+      <li><strong>Gmail API:</strong> <a href="https://developers.google.com/gmail/api/guides" target="_blank" rel="noopener noreferrer">https://developers.google.com/gmail/api/guides</a></li>
+      <li><strong>Google Maps JavaScript API:</strong> <a href="https://developers.google.com/maps/documentation/javascript/overview" target="_blank" rel="noopener noreferrer">https://developers.google.com/maps/documentation/javascript/overview</a></li>
+      <li><strong>PWA + Workbox:</strong> <a href="https://developer.chrome.com/docs/workbox" target="_blank" rel="noopener noreferrer">https://developer.chrome.com/docs/workbox</a></li>
+      <li><strong>Vite PWA plugin:</strong> <a href="https://vite-pwa-org.netlify.app/" target="_blank" rel="noopener noreferrer">https://vite-pwa-org.netlify.app/</a></li>
+    </ul>
+
+    <h3>Deployment links (free-friendly)</h3>
+    <ul class="link-list">
+      <li><strong>Vercel:</strong> <a href="https://vercel.com/docs" target="_blank" rel="noopener noreferrer">https://vercel.com/docs</a></li>
+      <li><strong>Netlify:</strong> <a href="https://docs.netlify.com/" target="_blank" rel="noopener noreferrer">https://docs.netlify.com/</a></li>
+      <li><strong>Cloudflare Pages:</strong> <a href="https://developers.cloudflare.com/pages/" target="_blank" rel="noopener noreferrer">https://developers.cloudflare.com/pages/</a></li>
+      <li><strong>Firebase Hosting:</strong> <a href="https://firebase.google.com/docs/hosting" target="_blank" rel="noopener noreferrer">https://firebase.google.com/docs/hosting</a></li>
+      <li><strong>GitHub Pages (static docs/demo):</strong> <a href="https://docs.github.com/pages" target="_blank" rel="noopener noreferrer">https://docs.github.com/pages</a></li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">acceptance</span>
+      <span class="section-title">Acceptance Criteria</span>
+    </div>
+    <div class="section-divider"></div>
+    <div class="grid-2">
+      <div class="card mod1">
+        <h4>Module 1 acceptance</h4>
+        <ul>
+          <li>User can select human or pet mode before requesting guidance.</li>
+          <li>App returns a clear next-step recommendation with urgency.</li>
+          <li>High-risk cases present emergency route options.</li>
+        </ul>
+      </div>
+      <div class="card mod2">
+        <h4>Module 2 acceptance</h4>
+        <ul>
+          <li>Upload image is processed into a structured medication summary.</li>
+          <li>Reminder times reflect the prescribed schedule and can be edited before saving.</li>
+          <li>Pet medicine warnings are visible when applicable.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card mod3">
+        <h4>Module 3 acceptance</h4>
+        <ul>
+          <li>Protocols remain readable offline after first load.</li>
+          <li>Both offline human mode and offline pet mode are available without internet.</li>
+          <li>Only one accordion section is open at a time.</li>
+          <li>No media dependency is required to use the content.</li>
+        </ul>
+      </div>
+      <div class="card mod1">
+        <h4>Product acceptance</h4>
+        <ul>
+          <li>The product is clearly described as a website-based browser app.</li>
+          <li>Mobile and desktop browsers both render the app properly.</li>
+          <li>All major safety disclaimers are visible in the UI.</li>
+          <li>All major flows are completed in-app with no redirect dependency, except optional YouTube educational viewing.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">out of scope</span>
+      <span class="section-title">Out of Scope</span>
+    </div>
+    <div class="section-divider"></div>
+    <ul>
+      <li>Native iOS or Android app development.</li>
+      <li>Paid medical consultation or diagnosis services.</li>
+      <li>Video-heavy first-aid content.</li>
+      <li>Non-browser delivery channels as the primary product.</li>
+      <li>Complex clinical record management beyond the app’s intended use.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">build</span>
+      <span class="section-title">How to Generate This App with Antigravity AI</span>
+    </div>
+    <div class="section-divider"></div>
+    <p>Use Antigravity AI to generate the first full version of this browser app from this PRD in a structured build pass, then iterate module-by-module with safety validation.</p>
+    <ol style="padding-left: 22px; margin: 14px 0;">
+      <li>Create a new Antigravity AI project named <strong>Healthline Browser App</strong> and paste this PRD as the system specification.</li>
+      <li>Set hard constraints in the generation brief: browser-first PWA, all core interactions in-app, no redirections except approved YouTube links in medium-severity guidance.</li>
+      <li>Request code generation in phases: Module 1 (guidance + severity routing), Module 2 (prescription OCR + reminders), Module 3 (offline first aid), then auth/integrations.</li>
+      <li>Ask Antigravity AI to output both frontend and backend contracts, including strict JSON schemas for guidance output, medication extraction, and validation gates.</li>
+      <li>Run generated test suites and add a safety regression checklist for emergency detection recall, pet-toxicity warnings, and in-app containment rate.</li>
+      <li>Deploy the generated app using free-first infrastructure and verify acceptance criteria from this PRD before final submission.</li>
+    </ol>
+    <div class="note">
+      <strong>Recommended generation prompt:</strong> "Generate a production-ready browser-first PWA called Healthline with three modules: symptom guidance for human and pet care, prescription scanning with reminder scheduling from prescribed timings, and offline first-aid protocols. Keep all workflows fully in-app with no external redirects except optional YouTube educational links for medium severity. Implement strict safety gates, non-diagnostic disclaimers, Google Calendar/Gmail integrations via OAuth, and responsive UI for desktop and mobile web."
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">
+      <span class="section-number">summary</span>
+      <span class="section-title">Summary</span>
+    </div>
+    <div class="section-divider"></div>
+    <p><strong>Healthline</strong> is a free website-based browser app for humans and pets that combines guided symptom support, prescription scanning, reminder scheduling from prescribed timings, Gmail-assisted appointment sync, and offline first-aid knowledge with a dedicated pet mode. It should be implemented as a responsive web experience first, with PWA features added to improve usability and offline access. The design should be clear, professional, calm, and safe, especially where medication and urgent health decisions are involved.</p>
+  </div>
+
+  <div class="footer">
+    <p><strong>Healthline</strong> — Website-Based Browser App PRD</p>
+    <p>GDGoC IST • Innovators Challenge 2026 • April 2026</p>
+    <p style="margin-top: 14px; font-size: 0.82rem; opacity: 0.78;">Designed for browser use, not as a native mobile app, while still supporting responsive mobile web and offline-first first aid. All core user journeys are in-app with no redirections except optional YouTube education links.</p>
+  </div>
+</div>
+<script>
+  (function () {
+    var pdfBtn = document.getElementById('downloadPdfBtn');
+    if (!pdfBtn) return;
+
+    pdfBtn.addEventListener('click', function () {
+      var previousTitle = document.title;
+      document.title = 'Healthline_PRD_April_2026';
+      window.print();
+      setTimeout(function () {
+        document.title = previousTitle;
+      }, 250);
+    });
+  })();
+</script>
+</body>
+</html>
