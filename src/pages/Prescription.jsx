@@ -142,12 +142,12 @@ export default function Prescription({ signedIn, onSignIn }) {
           throw err
         }
         try {
-          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.0-flash', 1)
+          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-3-flash', 1)
         } catch (err2) {
           if (err2.message.startsWith('QUOTA_EXCEEDED')) {
             throw err2
           }
-          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.0-flash-lite', 2)
+          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.0-flash', 1)
         }
       }
 
@@ -190,12 +190,12 @@ export default function Prescription({ signedIn, onSignIn }) {
           throw err
         }
         try {
-          rawData = await callGeminiAPI(prompt, null, 'gemini-2.0-flash', 1)
+          rawData = await callGeminiAPI(prompt, null, 'gemini-3-flash', 1)
         } catch (err2) {
           if (err2.message.startsWith('QUOTA_EXCEEDED')) {
             throw err2
           }
-          rawData = await callGeminiAPI(prompt, null, 'gemini-2.0-flash-lite', 2)
+          rawData = await callGeminiAPI(prompt, null, 'gemini-2.0-flash', 1)
         }
       }
 
