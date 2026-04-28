@@ -26,6 +26,8 @@ export default function Prescription({ signedIn, onSignIn }) {
   const callGeminiAPI = async (prompt, inlineData = null, model = 'gemini-2.5-flash', maxRetries = 3) => {
     const apiKey = import.meta.env.VITE_GEMINI_API_KEY
     let lastError = null
+    let quotaRetryCount = 0
+    const maxQuotaRetries = 2
 
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
@@ -53,11 +55,16 @@ export default function Prescription({ signedIn, onSignIn }) {
         const errorMsg = errorData.error?.message || `HTTP ${res.status}`
         lastError = new Error(errorMsg)
 
-        // Check for quota exceeded errors
-        if (errorMsg.includes('Quota exceeded') || errorMsg.includes('quota')) {
+        // Check for quota exceeded errors - wait and retry
+        if ((errorMsg.includes('Quota exceeded') || errorMsg.includes('quota')) && quotaRetryCount < maxQuotaRetries) {
           const retryMatch = errorMsg.match(/retry in ([\d.]+)s/)
-          const retryDelay = retryMatch ? Math.ceil(parseFloat(retryMatch[1]) * 1000) : 1000 * Math.pow(2, attempt)
-          throw new Error(`QUOTA_EXCEEDED:${retryDelay}:${errorMsg}`)
+          const retryDelaySeconds = retryMatch ? parseFloat(retryMatch[1]) : 60
+          const retryDelayMs = Math.ceil(retryDelaySeconds * 1000)
+          quotaRetryCount++
+          console.warn(`Quota exceeded. Waiting ${retryDelaySeconds.toFixed(1)}s before retry (${quotaRetryCount}/${maxQuotaRetries})...`)
+          await new Promise(resolve => setTimeout(resolve, retryDelayMs))
+          attempt-- // Don't count quota retries against maxRetries
+          continue
         }
 
         // Don't retry on non-retriable errors
@@ -74,8 +81,13 @@ export default function Prescription({ signedIn, onSignIn }) {
         }
       } catch (err) {
         lastError = err
-        if (err.message.startsWith('QUOTA_EXCEEDED')) {
-          throw err
+        if (err.message.includes('quota') && quotaRetryCount < maxQuotaRetries) {
+          const retryDelayMs = 60000
+          quotaRetryCount++
+          console.warn(`Quota error caught. Waiting 60s before retry (${quotaRetryCount}/${maxQuotaRetries})...`)
+          await new Promise(resolve => setTimeout(resolve, retryDelayMs))
+          attempt--
+          continue
         }
         if (attempt < maxRetries - 1) {
           const delayMs = 1000 * Math.pow(2, attempt)
@@ -83,6 +95,13 @@ export default function Prescription({ signedIn, onSignIn }) {
           await new Promise(resolve => setTimeout(resolve, delayMs))
         }
       }
+    }
+
+    // Format quota error message for user
+    if (lastError && lastError.message && (lastError.message.includes('Quota exceeded') || lastError.message.includes('quota'))) {
+      const retryMatch = lastError.message.match(/retry in ([\d.]+)s/)
+      const retryDelay = retryMatch ? parseFloat(retryMatch[1]).toFixed(1) : '60'
+      throw new Error(`QUOTA_EXCEEDED:${retryDelay}:${lastError.message}`)
     }
 
     throw lastError || new Error('API call failed after retries')
@@ -193,8 +212,8 @@ export default function Prescription({ signedIn, onSignIn }) {
       let errorMsg = error.message
       if (error.message.startsWith('QUOTA_EXCEEDED')) {
         const parts = error.message.split(':')
-        const retryDelay = parseInt(parts[1]) / 1000
-        errorMsg = `API quota exceeded. Please retry in ${retryDelay.toFixed(1)} seconds. Upgrade at https://ai.google.dev/pricing`
+          const retryDelay = parts[1] || '60'
+        errorMsg = `API quota exceeded. Please retry in ${retryDelay} seconds. Upgrade at https://ai.google.dev/pricing`
       }
       alert("Failed to analyze text. Error: " + errorMsg)
     } finally {
