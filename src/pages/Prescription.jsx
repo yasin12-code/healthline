@@ -36,79 +36,22 @@ export default function Prescription({ signedIn, onSignIn }) {
       })
       const base64Data = await base64Promise
 
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
-      if (!apiKey) throw new Error('API key missing')
-
-      const prompt = `
-        Analyze this prescription image. Extract all medicines.
-        For each medicine, provide a brief 'analysis' (what it is for and critical warnings).
-        Respond STRICTLY in JSON format:
-        {
-          "medicines": [
-            { "name": "string", "dose": "string", "freq": "string", "route": "string", "duration": "string", "times": ["HH:mm"], "analysis": "brief info" }
-          ]
-        }
-      `
-
-      let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+      // Call backend instead of exposing API key to frontend
+      const response = await fetch('/api/prescription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: file.type, data: base64Data } }
-            ]
-          }],
-          generationConfig: {}
+          image: base64Data,
+          type: 'image'
         })
       })
 
-      // Fallback 1: 1.5 Flash
-      if (!response.ok) {
-        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: file.type, data: base64Data } }
-              ]
-            }],
-            generationConfig: {}
-          })
-        })
-      }
-
-      // Fallback 2: Flash Latest Alias
-      if (!response.ok) {
-        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: file.type, data: base64Data } }
-              ]
-            }],
-            generationConfig: {}
-          })
-        })
-      }
-
       if (!response.ok) {
         const errData = await response.json()
-        throw new Error(errData.error?.message || 'AI service unavailable')
+        throw new Error(errData.error || 'AI service unavailable')
       }
 
-      const data = await response.json()
-      let aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!aiText) throw new Error('No AI response')
-      
-      aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
-      const result = JSON.parse(aiText)
+      const result = await response.json()
       
       setEditedMeds(result.medicines || [])
       setStep(1)
@@ -124,55 +67,22 @@ export default function Prescription({ signedIn, onSignIn }) {
     if (!inputText.trim()) return
     setLoading(true)
     try {
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
-      if (!apiKey) throw new Error('API key missing')
-
-      const prompt = `Extract medicines from this text: "${inputText}". For each, add a brief 'analysis' (purpose/warnings). Respond in JSON format with a "medicines" array.`
-
-      let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+      // Call backend instead of exposing API key to frontend
+      const response = await fetch('/api/prescription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {}
+          text: inputText,
+          type: 'text'
         })
       })
 
-      // Fallback 1
-      if (!response.ok) {
-        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {}
-          })
-        })
-      }
-
-      // Fallback 2
-      if (!response.ok) {
-        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {}
-          })
-        })
-      }
-
       if (!response.ok) {
         const errData = await response.json()
-        throw new Error(errData.error?.message || 'AI service unavailable')
+        throw new Error(errData.error || 'AI service unavailable')
       }
 
-      const data = await response.json()
-      let aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!aiText) throw new Error('No AI response')
-      
-      aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
-      const result = JSON.parse(aiText)
+      const result = await response.json()
       
       setEditedMeds(result.medicines || [])
       setStep(1)
