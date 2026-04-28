@@ -31,12 +31,14 @@ export default async function handler(req, res) {
     `;
 
     // 2. Call the Gemini API securely
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { response_mime_type: "application/json" }
+        generationConfig: {
+          // response_mime_type: "application/json"
+        }
       })
     });
 
@@ -47,7 +49,8 @@ export default async function handler(req, res) {
     const data = await response.json();
     
     // 3. Extract the JSON response and send it back to the React frontend
-    const aiText = data.candidates[0].content.parts[0].text;
+    let aiText = data.candidates[0].content.parts[0].text;
+    aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
     const parsedResult = JSON.parse(aiText);
 
     return res.status(200).json(parsedResult);

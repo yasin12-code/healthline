@@ -8,7 +8,7 @@
  */
 export async function createCalendarReminder(medicineName, timeStr, daysDuration) {
   const token = localStorage.getItem('google_access_token');
-  if (!token) throw new Error("Not authenticated with Google");
+  if (!token) throw new Error("Not authenticated with Google - access token missing. Please sign in again.");
 
   // Create start date based on today + timeStr
   const now = new Date();
@@ -45,10 +45,16 @@ export async function createCalendarReminder(medicineName, timeStr, daysDuration
 
   if (!response.ok) {
     const errorData = await response.json();
-    throw new Error(`Calendar API Error: ${errorData.error.message}`);
+    const errorMsg = errorData.error?.message || 'Unknown error';
+    if (response.status === 401) {
+      throw new Error(`Calendar API Authentication Error: ${errorMsg}. Please sign out and sign back in to refresh permissions.`);
+    }
+    throw new Error(`Calendar API Error (${response.status}): ${errorMsg}`);
   }
 
-  return await response.json();
+  const result = await response.json();
+  console.log(`✓ Created calendar event: ${medicineName} at ${timeStr}`);
+  return result;
 }
 
 /**

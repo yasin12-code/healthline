@@ -23,35 +23,212 @@ export default function Prescription({ signedIn, onSignIn }) {
   const [calSynced, setCalSynced] = useState(false)
   const fileRef = useRef()
 
-  const handleExtract = () => {
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    setLoading(true)
+    try {
+      const reader = new FileReader()
+      const base64Promise = new Promise((resolve) => {
+        reader.onload = () => resolve(reader.result.split(',')[1])
+        reader.readAsDataURL(file)
+      })
+      const base64Data = await base64Promise
+
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+      if (!apiKey) throw new Error('API key missing')
+
+      const prompt = `
+        Analyze this prescription image. Extract all medicines.
+        For each medicine, provide a brief 'analysis' (what it is for and critical warnings).
+        Respond STRICTLY in JSON format:
+        {
+          "medicines": [
+            { "name": "string", "dose": "string", "freq": "string", "route": "string", "duration": "string", "times": ["HH:mm"], "analysis": "brief info" }
+          ]
+        }
+      `
+
+      let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: file.type, data: base64Data } }
+            ]
+          }],
+          generationConfig: {}
+        })
+      })
+
+      // Fallback 1: 1.5 Flash
+      if (!response.ok) {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: file.type, data: base64Data } }
+              ]
+            }],
+            generationConfig: {}
+          })
+        })
+      }
+
+      // Fallback 2: Flash Latest Alias
+      if (!response.ok) {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: file.type, data: base64Data } }
+              ]
+            }],
+            generationConfig: {}
+          })
+        })
+      }
+
+      if (!response.ok) {
+        const errData = await response.json()
+        throw new Error(errData.error?.message || 'AI service unavailable')
+      }
+
+      const data = await response.json()
+      let aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!aiText) throw new Error('No AI response')
+      
+      aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
+      const result = JSON.parse(aiText)
+      
+      setEditedMeds(result.medicines || [])
+      setStep(1)
+    } catch (error) {
+      console.error("Upload error:", error)
+      alert("Failed to analyze image. Error: " + error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleExtract = async () => {
     if (!inputText.trim()) return
     setLoading(true)
-    setTimeout(()=>{
-      const res = extractPrescription(inputText, false)
-      setExtracted(res)
-      setEditedMeds(res.medicines.map(m=>({...m})))
-      setLoading(false)
+    try {
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+      if (!apiKey) throw new Error('API key missing')
+
+      const prompt = `Extract medicines from this text: "${inputText}". For each, add a brief 'analysis' (purpose/warnings). Respond in JSON format with a "medicines" array.`
+
+      let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {}
+        })
+      })
+
+      // Fallback 1
+      if (!response.ok) {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {}
+          })
+        })
+      }
+
+      // Fallback 2
+      if (!response.ok) {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {}
+          })
+        })
+      }
+
+      if (!response.ok) {
+        const errData = await response.json()
+        throw new Error(errData.error?.message || 'AI service unavailable')
+      }
+
+      const data = await response.json()
+      let aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!aiText) throw new Error('No AI response')
+      
+      aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
+      const result = JSON.parse(aiText)
+      
+      setEditedMeds(result.medicines || [])
       setStep(1)
-    }, 1400)
+    } catch (error) {
+      console.error("Extract error:", error)
+      alert("Failed to analyze text. Error: " + error.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleCalSync = async () => {
-    if (!signedIn) { onSignIn(); return }
+    if (!signedIn) {
+      alert("Please sign in with Google to sync reminders to your calendar.");
+      if (onSignIn) onSignIn();
+      return;
+    }
+    
+    const token = localStorage.getItem('google_access_token');
+    if (!token) {
+      alert("Google Calendar access token not found. Please sign out and sign back in.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      setLoading(true)
+      if (!editedMeds || editedMeds.length === 0) {
+        throw new Error('No medicines to sync');
+      }
+
+      let synced = 0;
       for (const med of editedMeds) {
-        const days = parseInt(med.duration.split(' ')[0]) || 1
-        for (const time of med.times) {
-          await createCalendarReminder(med.name, time, days)
+        const days = med.daysDuration || parseInt(med.duration) || 5;
+        for (const time of (med.times || [])) {
+          if (time) {
+            try {
+              await createCalendarReminder(med.name, time, days);
+              synced++;
+            } catch (medErr) {
+              console.error(`Failed to sync ${med.name} at ${time}:`, medErr);
+            }
+          }
         }
       }
-      setCalSynced(true)
-      setStep(3)
-    } catch (error) {
-      console.error("Sync Error:", error)
-      alert("Failed to sync to Google Calendar.")
+
+      if (synced === 0) {
+        throw new Error('Failed to sync any reminders. Check console for details.');
+      }
+
+      setCalSynced(true);
+      setStep(3);
+    } catch (err) {
+      console.error("Calendar sync error:", err);
+      alert("Failed to sync to calendar: " + err.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
@@ -70,12 +247,22 @@ export default function Prescription({ signedIn, onSignIn }) {
 
       {step === 0 && (
         <div className="slide-up stagger-2">
-          <div className="upload-zone" onClick={() => fileRef.current?.click()}>
-            <Upload size={48} color="var(--accent)" style={{ marginBottom: '16px' }} />
-            <h3>Click or drag prescription image</h3>
+          <div className={`upload-zone ${loading ? 'loading' : ''}`} onClick={() => !loading && fileRef.current?.click()}>
+            {loading ? (
+              <div className="spinner dark" style={{ width: '48px', height: '48px' }} />
+            ) : (
+              <Upload size={48} color="var(--accent)" style={{ marginBottom: '16px' }} />
+            )}
+            <h3>{loading ? 'Analyzing Prescription...' : 'Click or drag prescription image'}</h3>
             <p className="page-description" style={{ fontSize: '14px' }}>Supports JPG, PNG, and PDF</p>
           </div>
-          <input ref={fileRef} type="file" style={{ display: 'none' }} />
+          <input 
+            ref={fileRef} 
+            type="file" 
+            style={{ display: 'none' }} 
+            onChange={handleFileUpload}
+            accept="image/*"
+          />
           
           <div style={{ textAlign: 'center', margin: '32px 0', color: 'var(--muted)', fontWeight: 600 }}>OR ENTER TEXT</div>
           
@@ -86,6 +273,7 @@ export default function Prescription({ signedIn, onSignIn }) {
               value={inputText} 
               onChange={e => setInputText(e.target.value)}
               placeholder="e.g. Amoxicillin 500mg twice daily for 5 days..."
+              disabled={loading}
             />
           </div>
           <button className="btn btn-primary" onClick={handleExtract} disabled={loading || !inputText.trim()}>
@@ -106,23 +294,63 @@ export default function Prescription({ signedIn, onSignIn }) {
                 <div className="grid-2">
                   <div className="form-group">
                     <label className="form-label">Medicine</label>
-                    <input className="form-input" value={med.name} readOnly />
+                    <input 
+                      className="form-input" 
+                      value={med.name} 
+                      onChange={e => {
+                        const newMeds = [...editedMeds];
+                        newMeds[i].name = e.target.value;
+                        setEditedMeds(newMeds);
+                      }} 
+                    />
                   </div>
                   <div className="form-group">
                     <label className="form-label">Dose</label>
-                    <input className="form-input" value={med.dose} readOnly />
+                    <input 
+                      className="form-input" 
+                      value={med.dose} 
+                      onChange={e => {
+                        const newMeds = [...editedMeds];
+                        newMeds[i].dose = e.target.value;
+                        setEditedMeds(newMeds);
+                      }} 
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Reminder Duration (Days)</label>
+                  <input 
+                    type="number" 
+                    className="form-input" 
+                    value={med.daysDuration || parseInt(med.duration) || 5} 
+                    min="1"
+                    onChange={e => {
+                      const newMeds = [...editedMeds];
+                      newMeds[i].daysDuration = parseInt(e.target.value, 10) || 1;
+                      setEditedMeds(newMeds);
+                    }} 
+                  />
+                  <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}>
+                    Reminders will sync to Google Calendar for this many days.
+                  </p>
+                </div>
+                <div className="form-group" style={{ background: 'var(--page)', padding: '12px', borderRadius: '8px', border: '1px solid var(--rule)' }}>
+                  <label className="form-label" style={{ fontSize: '10px', color: 'var(--accent)' }}>AI Analysis & Purpose</label>
+                  <div style={{ fontSize: '13px', color: 'var(--ink)', fontStyle: 'italic' }}>
+                    {med?.analysis || "Analyzing pharmacological properties..."}
                   </div>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Reminder Times</label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    {med.times.map((t, ti) => (
-                      <div key={ti} className="tag tag-blue" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {med?.times?.map((t, ti) => (
+                      <div key={ti} className="tag tag-blue" style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'var(--accent)', color: 'white', padding: '4px 10px', borderRadius: '99px', fontSize: '12px' }}>
                         <Clock size={12} /> {t}
                       </div>
-                    ))}
+                    )) || <span style={{ color: 'var(--muted)', fontSize: '12px' }}>No times detected</span>}
                   </div>
                 </div>
+                {i < editedMeds.length - 1 && <hr style={{ border: 'none', borderBottom: '1px solid var(--rule)', margin: '16px 0' }} />}
               </div>
             ))}
           </div>
