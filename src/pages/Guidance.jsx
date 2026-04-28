@@ -20,12 +20,22 @@ export default function Guidance({ signedIn }) {
     localStorage.setItem('healthline_history', JSON.stringify(history))
   }, [history])
 
+  const fetchWithTimeout = async (url, options = {}, timeoutMs = 8000) => {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      return await fetch(url, { ...options, signal: controller.signal })
+    } finally {
+      clearTimeout(timeoutId)
+    }
+  }
+
   // Smart Geolocation with Manual Address Override
-  const findFacilitiesOSM = async (type, addressOverride = null) => {
+  const findFacilitiesOSM = async (type, addressOverride = null, forceDeviceLocation = false) => {
     setLocLoading(true)
     setFacilities([])
     
-    const queryAddr = addressOverride || address || manualLocation
+    const queryAddr = forceDeviceLocation ? '' : (addressOverride || address)
     
     const getFacilities = async (lat, lon, queryCity = null) => {
       console.log(`DEBUG: Searching near Lat: ${lat}, Lon: ${lon} ${queryCity ? `in ${queryCity}` : ''}`)
@@ -37,7 +47,7 @@ export default function Guidance({ signedIn }) {
           url = `https://nominatim.openstreetmap.org/search?format=json&q=${tag}+in+${queryCity}&limit=3`
         }
 
-        const response = await fetch(url)
+        const response = await fetchWithTimeout(url, {}, 10000)
         const data = await response.json()
         
         const results = queryCity ? data : (data.elements || [])
@@ -62,7 +72,7 @@ export default function Guidance({ signedIn }) {
 
     // Try Browser GPS with IP Check
     try {
-      const ipRes = await fetch('https://ipapi.co/json/')
+      const ipRes = await fetchWithTimeout('https://ipapi.co/json/', {}, 6000)
       const ipData = await ipRes.json()
       
       navigator.geolocation.getCurrentPosition(
@@ -91,6 +101,76 @@ export default function Guidance({ signedIn }) {
     }
   }
 
+  const handleAddressSearchClick = () => {
+    if (address.trim()) {
+      findFacilitiesOSM(result?.destination || 'hospital', address)
+    }
+  }
+
+  const handleUseMyLocation = () => {
+    findFacilitiesOSM(result?.destination || 'hospital', null, true)
+  }
+
+  const callGeminiAPI = async (prompt, model, maxRetries = 3, initialDelayMs = 1000) => {
+    const clientApiKey = import.meta.env.VITE_GEMINI_API_KEY
+    let lastError = null
+
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${clientApiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {}
+          })
+        })
+
+        if (res.ok) {
+          return await res.json()
+        }
+
+        const errorData = await res.json()
+        const errorMsg = errorData.error?.message || `HTTP ${res.status}`
+        lastError = new Error(errorMsg)
+
+        // Check for quota exceeded errors
+        if (errorMsg.includes('Quota exceeded') || errorMsg.includes('quota')) {
+          // Parse retry-after time if available
+          const retryMatch = errorMsg.match(/retry in ([\d.]+)s/)
+          const retryDelay = retryMatch ? Math.ceil(parseFloat(retryMatch[1]) * 1000) : initialDelayMs * Math.pow(2, attempt)
+          
+          throw new Error(`QUOTA_EXCEEDED:${retryDelay}:${errorMsg}`)
+        }
+
+        // Don't retry on non-retriable errors
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          throw lastError
+        }
+
+        // Exponential backoff for retriable errors
+        if (attempt < maxRetries - 1) {
+          const delayMs = initialDelayMs * Math.pow(2, attempt)
+          console.warn(`Attempt ${attempt + 1} failed, retrying in ${delayMs}ms...`)
+          await new Promise(resolve => setTimeout(resolve, delayMs))
+          continue
+        }
+      } catch (err) {
+        lastError = err
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        if (attempt < maxRetries - 1) {
+          const delayMs = initialDelayMs * Math.pow(2, attempt)
+          console.warn(`Attempt ${attempt + 1} failed, retrying in ${delayMs}ms...`)
+          await new Promise(resolve => setTimeout(resolve, delayMs))
+        }
+      }
+    }
+
+    throw lastError || new Error('API call failed after retries')
+  }
+
   const handleSend = async () => {
     if (!inputText.trim()) return
     
@@ -107,7 +187,6 @@ export default function Guidance({ signedIn }) {
     }
 
     try {
-      const clientApiKey = import.meta.env.VITE_GEMINI_API_KEY
       const prompt = `
         You are a medical triage assistant. The user is asking about a ${mode} (human or pet).
         Symptoms described: "${text}"
@@ -125,34 +204,25 @@ export default function Guidance({ signedIn }) {
         }
       `
 
-      let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${clientApiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {}
-        })
-      })
-
-      // Fallback if 2.5 is overloaded or busy
-      if (!res.ok) {
-        console.warn("Gemini 2.5 busy, falling back to 1.5...")
-        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${clientApiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {}
-          })
-        })
-      }
-
-      if (!res.ok) {
-        const errorData = await res.json()
-        throw new Error(errorData.error?.message || 'AI analysis failed')
+      let rawData
+      try {
+        rawData = await callGeminiAPI(prompt, 'gemini-2.5-flash', 1)
+      } catch (err) {
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        console.warn("Gemini 2.5 unavailable, falling back to 2.0-flash...")
+        try {
+          rawData = await callGeminiAPI(prompt, 'gemini-2.0-flash', 1)
+        } catch (err2) {
+          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
+            throw err2
+          }
+          console.warn("Gemini 2.0-flash unavailable, falling back to 2.0-flash-lite...")
+          rawData = await callGeminiAPI(prompt, 'gemini-2.0-flash-lite', 2)
+        }
       }
       
-      const rawData = await res.json()
       let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
       if (!aiText) throw new Error('No response from AI engine')
       
@@ -162,7 +232,15 @@ export default function Guidance({ signedIn }) {
       setResult(data)
     } catch (err) {
       console.error(err)
-      setError(`Analysis failed: ${err.message}`)
+      let errorMsg = err.message
+      
+      if (err.message.startsWith('QUOTA_EXCEEDED')) {
+        const parts = err.message.split(':')
+        const retryDelay = parseInt(parts[1]) / 1000
+        errorMsg = `API quota exceeded. Please retry in ${retryDelay.toFixed(1)} seconds. Consider upgrading to a paid plan at https://ai.google.dev/pricing`
+      }
+      
+      setError(`Analysis failed: ${errorMsg}`)
     } finally {
       setLoading(false)
     }
@@ -302,6 +380,28 @@ export default function Guidance({ signedIn }) {
                 <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
                   <Navigation size={20} /> {locLoading ? 'Finding Nearest Facilities...' : 'Nearest Facilities'}
                 </h3>
+                <div style={{ marginBottom: '16px' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>
+                    Enter Address or Use Current Location
+                  </label>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Street 4, Sector G-11, Islamabad"
+                      value={address}
+                      onChange={e => setAddress(e.target.value)}
+                      onKeyDown={handleManualSearch}
+                      style={{ padding: '8px 12px', fontSize: '13px', minWidth: '260px', flex: 1 }}
+                    />
+                    <button className="btn btn-secondary" onClick={handleAddressSearchClick} disabled={!address.trim() || locLoading}>
+                      Search Address
+                    </button>
+                    <button className="btn btn-secondary" onClick={handleUseMyLocation} disabled={locLoading}>
+                      Use My Location
+                    </button>
+                  </div>
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {locLoading ? (
                     <div className="spinner dark" />
@@ -325,23 +425,9 @@ export default function Guidance({ signedIn }) {
                   ) : (
                     <div style={{ color: 'var(--muted)', fontSize: '14px' }}>
                       No facilities found nearby.
-                      <div style={{ marginTop: '16px' }}>
-                        <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Enter Full Address for Precise Search</label>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <input 
-                            type="text" 
-                            className="form-input" 
-                            placeholder="e.g. Street 4, Sector G-11, Islamabad" 
-                            value={address}
-                            onChange={e => setAddress(e.target.value)}
-                            onKeyDown={handleManualSearch}
-                            style={{ padding: '8px 12px', fontSize: '13px' }}
-                          />
-                        </div>
-                        <a href={`https://www.google.com/maps/search/${result?.destination || 'hospital'}+near+me`} target="_blank" rel="noopener" style={{ color: 'var(--accent)', display: 'block', marginTop: '12px', fontWeight: 600, textDecoration: 'none', fontSize: '12px' }}>
-                          Open in Google Maps Instead
-                        </a>
-                      </div>
+                      <a href={`https://www.google.com/maps/search/${result?.destination || 'hospital'}+near+me`} target="_blank" rel="noopener" style={{ color: 'var(--accent)', display: 'block', marginTop: '12px', fontWeight: 600, textDecoration: 'none', fontSize: '12px' }}>
+                        Open in Google Maps Instead
+                      </a>
                     </div>
                   )}
                 </div>

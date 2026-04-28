@@ -49,6 +49,21 @@ export default function App() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
   }, [])
 
+  // Dynamically load Google Maps API with key from environment variables
+  useEffect(() => {
+    const googleMapsKey = import.meta.env.VITE_GOOGLE_MAPS_KEY
+    if (googleMapsKey && !window.google) {
+      const script = document.createElement('script')
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${googleMapsKey}&libraries=places`
+      script.async = true
+      script.defer = true
+      document.head.appendChild(script)
+      return () => {
+        // Don't remove the script as it may be used by other parts of the app
+      }
+    }
+  }, [])
+
   const handleSignToggle = async () => {
     try {
       if (signedIn) {

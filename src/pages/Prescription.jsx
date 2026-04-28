@@ -23,6 +23,71 @@ export default function Prescription({ signedIn, onSignIn }) {
   const [calSynced, setCalSynced] = useState(false)
   const fileRef = useRef()
 
+  const callGeminiAPI = async (prompt, inlineData = null, model = 'gemini-2.5-flash', maxRetries = 3) => {
+    const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+    let lastError = null
+
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        const parts = inlineData ? [
+          { text: prompt },
+          { inline_data: inlineData }
+        ] : [
+          { text: prompt }
+        ]
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {}
+          })
+        })
+
+        if (res.ok) {
+          return await res.json()
+        }
+
+        const errorData = await res.json()
+        const errorMsg = errorData.error?.message || `HTTP ${res.status}`
+        lastError = new Error(errorMsg)
+
+        // Check for quota exceeded errors
+        if (errorMsg.includes('Quota exceeded') || errorMsg.includes('quota')) {
+          const retryMatch = errorMsg.match(/retry in ([\d.]+)s/)
+          const retryDelay = retryMatch ? Math.ceil(parseFloat(retryMatch[1]) * 1000) : 1000 * Math.pow(2, attempt)
+          throw new Error(`QUOTA_EXCEEDED:${retryDelay}:${errorMsg}`)
+        }
+
+        // Don't retry on non-retriable errors
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          throw lastError
+        }
+
+        // Exponential backoff for retriable errors
+        if (attempt < maxRetries - 1) {
+          const delayMs = 1000 * Math.pow(2, attempt)
+          console.warn(`Attempt ${attempt + 1} failed, retrying in ${delayMs}ms...`)
+          await new Promise(resolve => setTimeout(resolve, delayMs))
+          continue
+        }
+      } catch (err) {
+        lastError = err
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        if (attempt < maxRetries - 1) {
+          const delayMs = 1000 * Math.pow(2, attempt)
+          console.warn(`Attempt ${attempt + 1} failed, retrying in ${delayMs}ms...`)
+          await new Promise(resolve => setTimeout(resolve, delayMs))
+        }
+      }
+    }
+
+    throw lastError || new Error('API call failed after retries')
+  }
+
   const handleFileUpload = async (e) => {
     const file = e.target.files[0]
     if (!file) return
@@ -36,28 +101,54 @@ export default function Prescription({ signedIn, onSignIn }) {
       })
       const base64Data = await base64Promise
 
-      // Call backend instead of exposing API key to frontend
-      const response = await fetch('/api/prescription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          image: base64Data,
-          type: 'image'
-        })
-      })
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+      if (!apiKey) throw new Error('API key missing')
 
-      if (!response.ok) {
-        const errData = await response.json()
-        throw new Error(errData.error || 'AI service unavailable')
+      const prompt = `
+        Analyze this prescription image. Extract all medicines.
+        For each medicine, provide a brief 'analysis' (what it is for and critical warnings).
+        Respond STRICTLY in JSON format:
+        {
+          "medicines": [
+            { "name": "string", "dose": "string", "freq": "string", "route": "string", "duration": "string", "times": ["HH:mm"], "analysis": "brief info" }
+          ]
+        }
+      `
+
+      let rawData
+      try {
+        rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.5-flash', 1)
+      } catch (err) {
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        try {
+          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.0-flash', 1)
+        } catch (err2) {
+          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
+            throw err2
+          }
+          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.0-flash-lite', 2)
+        }
       }
 
-      const result = await response.json()
+      let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
+      if (!aiText) throw new Error('No AI response')
+      
+      aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim()
+      const result = JSON.parse(aiText)
       
       setEditedMeds(result.medicines || [])
       setStep(1)
     } catch (error) {
       console.error("Upload error:", error)
-      alert("Failed to analyze image. Error: " + error.message)
+      let errorMsg = error.message
+      if (error.message.startsWith('QUOTA_EXCEEDED')) {
+        const parts = error.message.split(':')
+        const retryDelay = parseInt(parts[1]) / 1000
+        errorMsg = `API quota exceeded. Please retry in ${retryDelay.toFixed(1)} seconds. Upgrade at https://ai.google.dev/pricing`
+      }
+      alert("Failed to analyze image. Error: " + errorMsg)
     } finally {
       setLoading(false)
     }
@@ -67,28 +158,45 @@ export default function Prescription({ signedIn, onSignIn }) {
     if (!inputText.trim()) return
     setLoading(true)
     try {
-      // Call backend instead of exposing API key to frontend
-      const response = await fetch('/api/prescription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: inputText,
-          type: 'text'
-        })
-      })
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY
+      if (!apiKey) throw new Error('API key missing')
 
-      if (!response.ok) {
-        const errData = await response.json()
-        throw new Error(errData.error || 'AI service unavailable')
+      const prompt = `Extract medicines from this text: "${inputText}". For each, add a brief 'analysis' (purpose/warnings). Respond in JSON format with a "medicines" array.`
+
+      let rawData
+      try {
+        rawData = await callGeminiAPI(prompt, null, 'gemini-2.5-flash', 1)
+      } catch (err) {
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        try {
+          rawData = await callGeminiAPI(prompt, null, 'gemini-2.0-flash', 1)
+        } catch (err2) {
+          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
+            throw err2
+          }
+          rawData = await callGeminiAPI(prompt, null, 'gemini-2.0-flash-lite', 2)
+        }
       }
 
-      const result = await response.json()
+      let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
+      if (!aiText) throw new Error('No AI response')
+      
+      aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim()
+      const result = JSON.parse(aiText)
       
       setEditedMeds(result.medicines || [])
       setStep(1)
     } catch (error) {
       console.error("Extract error:", error)
-      alert("Failed to analyze text. Error: " + error.message)
+      let errorMsg = error.message
+      if (error.message.startsWith('QUOTA_EXCEEDED')) {
+        const parts = error.message.split(':')
+        const retryDelay = parseInt(parts[1]) / 1000
+        errorMsg = `API quota exceeded. Please retry in ${retryDelay.toFixed(1)} seconds. Upgrade at https://ai.google.dev/pricing`
+      }
+      alert("Failed to analyze text. Error: " + errorMsg)
     } finally {
       setLoading(false)
     }
