@@ -111,114 +111,64 @@ export default function Guidance({ signedIn }) {
     findFacilitiesOSM(result?.destination || 'hospital', null, true)
   }
 
-  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+  const callGeminiAPI = async (prompt, model, maxRetries = 3, initialDelayMs = 1000) => {
+    const clientApiKey = import.meta.env.VITE_GEMINI_API_KEY
+    let lastError = null
 
-  const parseRetryDelay = (errorMsg, fallbackMs = 1000) => {
-    // Extract seconds from "Please retry in 19.548434443s" or similar patterns
-    const match = errorMsg.match(/retry in ([\d.]+)s/i)
-    return match ? Math.ceil(parseFloat(match[1]) * 1000) : fallbackMs
-  }
-
-  const callDirectGemini = async (model, prompt, clientKey) => {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${clientKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: {} })
-    })
-
-    const text = await res.text()
-    
-    if (!res.ok) {
-      // Check for 429 quota error
-      if (res.status === 429) {
-        const retryDelay = parseRetryDelay(text)
-        throw new Error(`QUOTA_429:${retryDelay}:${text}`)
-      }
-      throw new Error(text || `HTTP ${res.status}`)
-    }
-
-    if (!text) throw new Error(`Empty response from ${model}`)
-
-    try {
-      return JSON.parse(text)
-    } catch (e) {
-      throw new Error(`Invalid JSON from ${model}: ${text.slice(0,200)}`)
-    }
-  }
-
-  const callGeminiAPI = async () => {
-    // Try serverless endpoint first
-    const response = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ symptoms: inputText.trim(), mode })
-    })
-
-    const raw = await response.text()
-
-    // Fall back to direct client call if endpoint missing (404)
-    if (response.status === 404) {
-      console.warn('/api/analyze returned 404 - falling back to direct client call')
-      const clientKey = import.meta.env.VITE_GEMINI_API_KEY
-      if (!clientKey) throw new Error('Analysis endpoint not found and VITE_GEMINI_API_KEY not set')
-
-      const prompt = `
-        You are a medical triage assistant. The user is asking about a ${mode} (human or pet).
-        Symptoms described: "${inputText.trim()}"
-        
-        Respond STRICTLY in JSON format with exactly these keys:
-        {
-          "urgency": "low" | "medium" | "high",
-          "explanation": "Brief explanation of what might be happening",
-          "immediateAction": ["step 1", "step 2", "step 3"],
-          "destination": "hospital" | "urgent_care" | "vet_clinic" | "emergency_vet" | null,
-          "followUp": ["question 1", "question 2"]
-        }
-      `
-
-      const models = ['gemini-2.5-flash', 'gemini-3-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite']
-      
-      for (let i = 0; i < models.length; i++) {
-        const model = models[i]
-        try {
-          return await callDirectGemini(model, prompt, clientKey)
-        } catch (err) {
-          // If quota error, wait and retry on next model
-          if (err.message.startsWith('QUOTA_429')) {
-            const parts = err.message.split(':')
-            const retryDelay = parseInt(parts[1])
-            console.warn(`Quota exceeded for ${model}, waiting ${(retryDelay / 1000).toFixed(1)}s before next model...`)
-            await wait(retryDelay)
-            
-            // If last model, throw the error for user to see
-            if (i === models.length - 1) {
-              throw new Error(`API quota exceeded. Please retry in ${(retryDelay / 1000).toFixed(1)} seconds. Upgrade at https://ai.google.dev/pricing`)
-            }
-            continue
-          }
-          // Other errors, try next model
-          console.warn(`${model} failed: ${err.message}, trying next model...`)
-          if (i === models.length - 1) throw err
-        }
-      }
-    }
-
-    if (!response.ok) {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
-        const parsedErr = raw ? JSON.parse(raw) : null
-        throw new Error(parsedErr?.error || parsedErr?.message || raw || `HTTP ${response.status}`)
-      } catch (e) {
-        throw new Error(raw || `HTTP ${response.status}`)
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${clientApiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {}
+          })
+        })
+
+        if (res.ok) {
+          return await res.json()
+        }
+
+        const errorData = await res.json()
+        const errorMsg = errorData.error?.message || `HTTP ${res.status}`
+        lastError = new Error(errorMsg)
+
+        // Check for quota exceeded errors
+        if (errorMsg.includes('Quota exceeded') || errorMsg.includes('quota')) {
+          // Parse retry-after time if available
+          const retryMatch = errorMsg.match(/retry in ([\d.]+)s/)
+          const retryDelay = retryMatch ? Math.ceil(parseFloat(retryMatch[1]) * 1000) : initialDelayMs * Math.pow(2, attempt)
+          
+          throw new Error(`QUOTA_EXCEEDED:${retryDelay}:${errorMsg}`)
+        }
+
+        // Don't retry on non-retriable errors
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          throw lastError
+        }
+
+        // Exponential backoff for retriable errors
+        if (attempt < maxRetries - 1) {
+          const delayMs = initialDelayMs * Math.pow(2, attempt)
+          console.warn(`Attempt ${attempt + 1} failed, retrying in ${delayMs}ms...`)
+          await new Promise(resolve => setTimeout(resolve, delayMs))
+          continue
+        }
+      } catch (err) {
+        lastError = err
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        if (attempt < maxRetries - 1) {
+          const delayMs = initialDelayMs * Math.pow(2, attempt)
+          console.warn(`Attempt ${attempt + 1} failed, retrying in ${delayMs}ms...`)
+          await new Promise(resolve => setTimeout(resolve, delayMs))
+        }
       }
     }
 
-    if (!raw) throw new Error('Empty response from AI service')
-
-    try {
-      return JSON.parse(raw)
-    } catch (e) {
-      throw new Error(`Invalid JSON response from AI: ${raw.slice(0,200)}`)
-    }
+    throw lastError || new Error('API call failed after retries')
   }
 
   const handleSend = async () => {
@@ -237,7 +187,41 @@ export default function Guidance({ signedIn }) {
     }
 
     try {
-      const rawData = await callGeminiAPI()
+      const prompt = `
+        You are a medical triage assistant. The user is asking about a ${mode} (human or pet).
+        Symptoms described: "${text}"
+        
+        Respond STRICTLY in JSON format with exactly these keys:
+        {
+          "urgency": "low" | "medium" | "high",
+          "explanation": "Brief explanation of what might be happening",
+          "immediateAction": ["step 1", "step 2", "step 3"],
+          "destination": "hospital" | "urgent_care" | "vet_clinic" | "emergency_vet" | null,
+          "followUp": ["question 1", "question 2"],
+          "videos": [
+            { "title": "Helpful Video Title", "url": "youtube_search_url" }
+          ]
+        }
+      `
+
+      let rawData
+      try {
+        rawData = await callGeminiAPI(prompt, 'gemini-3-flash', 1)
+      } catch (err) {
+        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+          throw err
+        }
+        console.warn("Gemini 3 unavailable, falling back to 2.5-flash...")
+        try {
+          rawData = await callGeminiAPI(prompt, 'gemini-2.5-flash', 1)
+        } catch (err2) {
+          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
+            throw err2
+          }
+          console.warn("Gemini 2.5-flash unavailable, falling back to 2.0-flash...")
+          rawData = await callGeminiAPI(prompt, 'gemini-2.0-flash', 2)
+        }
+      }
       
       let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
       if (!aiText) throw new Error('No response from AI engine')
@@ -248,7 +232,15 @@ export default function Guidance({ signedIn }) {
       setResult(data)
     } catch (err) {
       console.error(err)
-      setError(`Analysis failed: ${err.message}`)
+      let errorMsg = err.message
+      
+      if (err.message.startsWith('QUOTA_EXCEEDED')) {
+        const parts = err.message.split(':')
+        const retryDelay = parseInt(parts[1]) / 1000
+        errorMsg = `API quota exceeded. Please retry in ${retryDelay.toFixed(1)} seconds. Consider upgrading to a paid plan at https://ai.google.dev/pricing`
+      }
+      
+      setError(`Analysis failed: ${errorMsg}`)
     } finally {
       setLoading(false)
     }
