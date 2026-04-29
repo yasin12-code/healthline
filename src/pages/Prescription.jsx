@@ -115,22 +115,42 @@ export default function Prescription({ signedIn, onSignIn }) {
         }
       `
 
-      let rawData
-      try {
-        rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-3-flash', 1)
-      } catch (err) {
-        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+      const models = [
+        'gemini-3.1-flash-lite-preview',
+        'gemini-2.5-flash-lite',
+        'gemini-3-flash-preview',
+        'gemini-2.5-flash',
+        'gemini-2.0-flash-lite',
+        'gemini-2.0-flash'
+      ]
+
+      let rawData = null
+      let lastQuotaError = null
+
+      for (const modelId of models) {
+        try {
+          console.log(`Attempting prescription scan with ${modelId}...`)
+          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, modelId, 1)
+          if (rawData) break 
+        } catch (err) {
+          if (err.message.startsWith('QUOTA_EXCEEDED')) {
+            console.warn(`${modelId} quota exceeded. Trying next...`)
+            lastQuotaError = err
+            continue
+          }
           throw err
         }
-        try {
-          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.5-flash', 1)
-        } catch (err2) {
-          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
-            throw err2
-          }
-          rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-2.0-flash', 2)
-        }
       }
+
+      if (!rawData && lastQuotaError) {
+        const parts = lastQuotaError.message.split(':')
+        const waitMs = parseInt(parts[1]) || 30000
+        console.log(`Waiting ${waitMs/1000}s for quota cooldown...`)
+        await new Promise(r => setTimeout(r, waitMs + 1000))
+        rawData = await callGeminiAPI(prompt, { mime_type: file.type, data: base64Data }, 'gemini-3.1-flash-lite-preview', 2)
+      }
+
+      if (!rawData) throw new Error('Quota exceeded on all models. Please wait a minute and try again.')
 
       let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
       if (!aiText) throw new Error('No AI response')
@@ -163,22 +183,42 @@ export default function Prescription({ signedIn, onSignIn }) {
 
       const prompt = `Extract medicines from this text: "${inputText}". For each, add a brief 'analysis' (purpose/warnings). Respond in JSON format with a "medicines" array.`
 
-      let rawData
-      try {
-        rawData = await callGeminiAPI(prompt, null, 'gemini-3-flash', 1)
-      } catch (err) {
-        if (err.message.startsWith('QUOTA_EXCEEDED')) {
+      const models = [
+        'gemini-3.1-flash-lite-preview',
+        'gemini-2.5-flash-lite',
+        'gemini-3-flash-preview',
+        'gemini-2.5-flash',
+        'gemini-2.0-flash-lite',
+        'gemini-2.0-flash'
+      ]
+
+      let rawData = null
+      let lastQuotaError = null
+
+      for (const modelId of models) {
+        try {
+          console.log(`Attempting text extraction with ${modelId}...`)
+          rawData = await callGeminiAPI(prompt, null, modelId, 1)
+          if (rawData) break 
+        } catch (err) {
+          if (err.message.startsWith('QUOTA_EXCEEDED')) {
+            console.warn(`${modelId} quota exceeded. Trying next...`)
+            lastQuotaError = err
+            continue
+          }
           throw err
         }
-        try {
-          rawData = await callGeminiAPI(prompt, null, 'gemini-2.5-flash', 1)
-        } catch (err2) {
-          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
-            throw err2
-          }
-          rawData = await callGeminiAPI(prompt, null, 'gemini-2.0-flash', 2)
-        }
       }
+
+      if (!rawData && lastQuotaError) {
+        const parts = lastQuotaError.message.split(':')
+        const waitMs = parseInt(parts[1]) || 30000
+        console.log(`Waiting ${waitMs/1000}s for quota cooldown...`)
+        await new Promise(r => setTimeout(r, waitMs + 1000))
+        rawData = await callGeminiAPI(prompt, null, 'gemini-3.1-flash-lite-preview', 2)
+      }
+
+      if (!rawData) throw new Error('Quota exceeded on all models. Please try again in a moment.')
 
       let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
       if (!aiText) throw new Error('No AI response')

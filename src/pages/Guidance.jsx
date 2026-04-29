@@ -204,24 +204,46 @@ export default function Guidance({ signedIn }) {
         }
       `
 
-      let rawData
-      try {
-        rawData = await callGeminiAPI(prompt, 'gemini-3-flash', 1)
-      } catch (err) {
-        if (err.message.startsWith('QUOTA_EXCEEDED')) {
-          throw err
-        }
-        console.warn("Gemini 3 unavailable, falling back to 2.5-flash...")
+      const models = [
+        'gemini-3.1-flash-lite-preview',
+        'gemini-2.5-flash-lite',
+        'gemini-3-flash-preview',
+        'gemini-2.5-flash',
+        'gemini-2.0-flash-lite',
+        'gemini-2.0-flash'
+      ]
+
+      let rawData = null
+      let lastQuotaError = null
+
+      for (const modelId of models) {
         try {
-          rawData = await callGeminiAPI(prompt, 'gemini-2.5-flash', 1)
-        } catch (err2) {
-          if (err2.message.startsWith('QUOTA_EXCEEDED')) {
-            throw err2
+          console.log(`Attempting analysis with ${modelId}...`)
+          rawData = await callGeminiAPI(prompt, modelId, 1)
+          if (rawData) break 
+        } catch (err) {
+          if (err.message.startsWith('QUOTA_EXCEEDED')) {
+            console.warn(`${modelId} quota exceeded. Trying next model...`)
+            lastQuotaError = err
+            continue // Try next model in list
           }
-          console.warn("Gemini 2.5-flash unavailable, falling back to 2.0-flash...")
-          rawData = await callGeminiAPI(prompt, 'gemini-2.0-flash', 2)
+          throw err // Re-throw if it's a different kind of error (auth, syntax, etc.)
         }
       }
+
+      // If all models failed due to quota, we handle the wait-and-retry logic
+      if (!rawData && lastQuotaError) {
+        const parts = lastQuotaError.message.split(':')
+        const waitMs = parseInt(parts[1]) || 30000
+        console.log(`All models exhausted. Waiting ${waitMs/1000}s for cooldown...`)
+        
+        await new Promise(r => setTimeout(r, waitMs + 1000))
+        
+        // Final attempt with the best model after waiting
+        rawData = await callGeminiAPI(prompt, 'gemini-3.1-flash-lite-preview', 2)
+      }
+
+      if (!rawData) throw new Error('All models unavailable or quota exhausted.')
       
       let aiText = rawData.candidates?.[0]?.content?.parts?.[0]?.text
       if (!aiText) throw new Error('No response from AI engine')
