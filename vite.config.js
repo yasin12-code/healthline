@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Healthline',
         short_name: 'Healthline',
         description: 'Website-based browser app for human and pet health care, prescription reminders, and offline first aid.',
-        theme_color: '#c8411a',
-        background_color: '#f4f1eb',
+        theme_color: '#5fb4a2',
+        background_color: '#ffffff',
         display: 'standalone',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

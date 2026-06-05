@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { Sun, Moon, WifiOff, ChevronLeft, ChevronRight } from 'lucide-react'
+import Landing from './pages/Landing.jsx'
 import Guidance from './pages/Guidance.jsx'
 import Prescription from './pages/Prescription.jsx'
 import FirstAid from './pages/FirstAid.jsx'
@@ -26,6 +27,11 @@ export default function App() {
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
   const [isDark, setIsDark] = useState(document.documentElement.classList.contains('dark'))
   const [isSidebarHidden, setIsSidebarHidden] = useState(false)
+  const [showLanding, setShowLanding] = useState(true)
+
+  useEffect(() => {
+    localStorage.removeItem('healthline_landing_done')
+  }, [])
 
   useEffect(() => {
     const unsubscribe = safeOnAuthStateChanged((currentUser) => {
@@ -49,7 +55,6 @@ export default function App() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
   }, [])
 
-  // Dynamically load Google Maps API with key from environment variables
   useEffect(() => {
     const googleMapsKey = import.meta.env.VITE_GOOGLE_MAPS_KEY
     if (googleMapsKey && !window.google) {
@@ -58,9 +63,6 @@ export default function App() {
       script.async = true
       script.defer = true
       document.head.appendChild(script)
-      return () => {
-        // Don't remove the script as it may be used by other parts of the app
-      }
     }
   }, [])
 
@@ -72,8 +74,8 @@ export default function App() {
         await logInWithGoogle()
       }
     } catch (error) {
-      console.error("Auth error:", error)
-      alert("Failed to authenticate.")
+      console.error('Auth error:', error)
+      alert('Failed to authenticate.')
     }
   }
 
@@ -89,6 +91,14 @@ export default function App() {
       mainContent.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }
+
+  const completeLanding = () => {
+    setShowLanding(false)
+  }
+
+  if (showLanding) {
+    return <Landing onGo={completeLanding} />
   }
 
   return (

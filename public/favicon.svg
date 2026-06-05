@@ -1,4 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#c8411a"/>
-  <text x="16" y="23" text-anchor="middle" font-family="serif" font-size="20" font-weight="bold" font-style="italic" fill="#f4f1eb">H</text>
+  <defs>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&amp;display=swap");
+      .logo-h {
+        font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-weight: 400;
+      }
+    </style>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#5fb4a2"/>
+  <text class="logo-h" x="16" y="23" text-anchor="middle" font-size="22" fill="#ffffff">H</text>
 </svg>
